@@ -3,151 +3,361 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#3510b8">
-<title>Welcome to XPRES | Data Bundle Platform</title>
+<title>XPRES | Buy Data Bundles</title>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;color:#17142c;background:#fff}
-header{height:75px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;background:#fff}
-.logo{font-size:30px;font-weight:900;color:#3910b8}
-.logo small{display:block;font-size:10px;letter-spacing:1px}
-.menu{font-size:25px;border:0;background:none}
-.hero{
-background:linear-gradient(135deg,#7610d5,#2110a8,#4211d1);
-color:white;text-align:center;padding:65px 22px 55px;
-}
-.hero h1{font-size:39px;line-height:1.12;margin:0 0 18px}
-.hero p{font-size:16px;line-height:1.8;color:#eee;margin:0 auto 27px;max-width:430px}
-.start{
-display:inline-block;background:white;color:#3610b7;
-text-decoration:none;padding:17px 38px;border-radius:30px;
-font-weight:900;font-size:16px;
-}
-section{padding:35px 20px;text-align:center}
-section h2{color:#3510b8;font-size:25px}
-.intro{line-height:1.8;color:#626176;max-width:550px;margin:auto}
-.features{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:25px}
-.feature{padding:20px 12px;border:1px solid #e6e1f6;border-radius:15px;background:#faf9ff}
-.feature b{display:block;margin:9px 0}
-.feature p{font-size:12px;color:#666;line-height:1.6;margin:0}
-.agent{background:#f4efff;padding:35px 18px}
-.agent-link{
-display:inline-block;margin:8px;padding:14px 19px;
-border-radius:25px;background:#4014c3;color:white;
-text-decoration:none;font-weight:bold;
-}
-.start-purple{background:#4014c3;color:white}
-footer{background:#17132e;color:#ddd;text-align:center;padding:25px;font-size:12px}
-footer a{color:white;margin:8px}
-@media(max-width:350px){
-.hero h1{font-size:32px}
-.features{grid-template-columns:1fr}
-}
+body{margin:0;background:#f7f7fc;color:#17142c;font-family:Arial,sans-serif}
+header{background:white;padding:14px 17px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-size:26px;font-weight:900;color:#4014c3}
+.logo small{display:block;font-size:10px}
+.hero{background:linear-gradient(120deg,#7210d5,#2110a8);color:white;padding:20px}
+.hero h2{margin:0 0 7px}
+.hero p{font-size:13px;margin:0}
+main{padding:14px 12px 90px;max-width:850px;margin:auto}
+.networks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.network{background:white;border:2px solid #ddd;border-radius:12px;padding:13px 3px;font-weight:bold;font-size:13px}
+.network.active{background:#eee8ff;border-color:#4215d5;color:#4215d5}
+.tools{display:grid;grid-template-columns:1fr 105px;gap:8px;margin-top:14px}
+.tools input,.tools select{width:100%;min-width:0;padding:13px 10px;border:1px solid #ddd;border-radius:12px;background:white;font-size:13px}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:13px 0}
+.chip{border:1px solid #ddd;border-radius:20px;padding:9px 13px;background:white;font-weight:bold;white-space:nowrap}
+.chip.active{background:#4215d5;color:white}
+.heading{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
+.heading small{color:#777}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{background:white;border:1px solid #ddd;border-radius:15px;padding:12px;box-shadow:0 3px 10px #00000009}
+.card-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:bold;color:#d10b1a}
+.instant{background:#e0f8e4;color:#14752f;border-radius:20px;padding:5px}
+.card h2{font-size:29px;margin:13px 0 4px}
+.card p{font-size:12px;color:#555;margin:0 0 15px}
+.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:3px}
+.price{font-weight:900;font-size:14px;white-space:nowrap}
+.buy{background:#ed101c;color:white;border:0;border-radius:9px;padding:10px 8px;font-size:11px;font-weight:bold}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:flex;justify-content:space-around;padding:10px 2px;z-index:4}
+.bottom a{text-decoration:none;color:#555;font-size:10px;text-align:center}
+.bottom span{display:block;font-size:19px;margin-bottom:3px}
+.bottom a.active{color:#4215d5}
+.modal-bg{display:none;position:fixed;inset:0;background:#000a;z-index:10;align-items:flex-end;justify-content:center;padding:10px}
+.modal-bg.show{display:flex}
+.modal{background:white;border-radius:20px;padding:20px;width:100%;max-width:460px}
+.modal h2{font-size:20px}
+.close{float:right;border:0;background:#eee;border-radius:50%;padding:9px}
+.selected{background:#f1ebff;border-radius:12px;padding:13px;margin:15px 0}
+.phone{width:100%;padding:15px;border:1px solid #bbb;border-radius:10px;font-size:17px}
+.verify,.continue{width:100%;padding:14px;border:0;border-radius:10px;color:white;font-weight:bold;margin-top:12px}
+.verify{background:#4215d5}
+.continue{background:#16823c}
+.continue:disabled{background:#aaa}
+.status{display:none;padding:13px;margin-top:12px;border-radius:10px;font-size:13px;font-weight:bold}
+.status.success{display:block;background:#e2f8e9;color:#14752f;border:1px solid #a8e5b8}
+.status.error{display:block;background:#ffe7e7;color:#b00020}
+.note{font-size:11px;color:#777;line-height:1.5}
+@media(max-width:350px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 
 <body>
 
 <header>
-<button class="menu">☰</button>
-<div class="logo">✕ XPRES
-<small>DATA BUNDLE PLATFORM</small>
-</div>
+<a href="index.html" style="text-decoration:none;color:#4014c3;font-size:13px">← Back</a>
+<div class="logo">✕ XPRES<small>DATA BUNDLE PLATFORM</small></div>
 <span>♙</span>
 </header>
 
 <section class="hero">
-<h1>WELCOME TO<br>XPRES</h1>
-
-<p>
-Your trusted destination for affordable data bundles.
-Stay connected, enjoy reliable service and get more value
-for your money.
-</p>
-
-<a class="start" href="packages.html">GET STARTED →</a>
+<h2>Choose Your Data Bundle</h2>
+<p>Affordable data bundles from your preferred network.</p>
 </section>
 
-<section>
-<h2>Why Choose XPRES?</h2>
+<main>
 
-<p class="intro">
-We make buying data simple, convenient and affordable.
-Choose your network, select your preferred data bundle
-and complete your purchase with ease.
+<div class="networks">
+<button class="network active" data-network="MTN">🟡 MTN</button>
+<button class="network" data-network="Telecel">🔴 TELECEL</button>
+<button class="network" data-network="AT">🔵 AIRTELTIGO</button>
+</div>
+
+<div class="tools">
+<input id="search" type="search" placeholder="Search bundles...">
+<select id="filter">
+<option value="all">All sizes</option>
+<option value="small">1–10GB</option>
+<option value="medium">11–20GB</option>
+<option value="large">25GB+</option>
+</select>
+</div>
+
+<div class="chips" id="chips">
+<button class="chip active" data-size="all">ALL</button>
+<button class="chip" data-size="1">1GB</button>
+<button class="chip" data-size="5">5GB</button>
+<button class="chip" data-size="10">10GB</button>
+<button class="chip" data-size="15">15GB</button>
+<button class="chip" data-size="20">20GB</button>
+<button class="chip" data-size="30">30GB</button>
+<button class="chip" data-size="50">50GB</button>
+</div>
+
+<div class="heading">
+<strong id="heading">MTN BUNDLES</strong>
+<small id="count"></small>
+</div>
+
+<div class="grid" id="grid"></div>
+
+</main>
+
+<nav class="bottom">
+<a href="packages.html" class="active"><span>🛒</span>Buy</a>
+<a href="become-agent.html"><span>♙</span>Agent</a>
+<a href="track.html"><span>▣</span>Track</a>
+<a href="bulk.html"><span>▤</span>Bulk</a>
+<a href="history.html"><span>◷</span>History</a>
+<a href="help.html"><span>🎧</span>Help</a>
+</nav>
+
+<div class="modal-bg" id="modal">
+<div class="modal">
+
+<button class="close" id="close">✕</button>
+<h2>Complete Your Purchase</h2>
+
+<div class="selected" id="selected"></div>
+
+<label><b>Recipient phone number</b></label>
+<br><br>
+<input class="phone" id="phone" type="tel" maxlength="10" inputmode="numeric" placeholder="0241234567">
+
+<button class="verify" id="verify">VERIFY NUMBER</button>
+
+<div class="status" id="status" aria-live="polite"></div>
+
+<button class="continue" id="continue" disabled>
+CONTINUE TO PAYMENT
+</button>
+
+<p class="note">
+Verification currently checks the Ghanaian phone number format only. Live SIM ownership and network verification will require a connected verification service.
 </p>
 
-<div class="features">
-
-<div class="feature">
-<div style="font-size:30px">⚡</div>
-<b>Fast Service</b>
-<p>Convenient data bundle purchases.</p>
+</div>
 </div>
 
-<div class="feature">
-<div style="font-size:30px">💰</div>
-<b>Affordable Prices</b>
-<p>Enjoy competitive data bundle prices.</p>
+<script>
+
+// XPRES OFFICIAL DISPLAY PRICES
+// AirtelTigo uses the same prices as MTN.
+
+const prices = {
+
+MTN: [
+[1,5.30],
+[2,10.50],
+[3,15.00],
+[4,19.30],
+[5,24.50],
+[6,26.80],
+[8,36.80],
+[10,44.80],
+[15,63.50],
+[20,83.80],
+[25,99.50],
+[30,121.50],
+[40,163.50],
+[50,203.50]
+],
+
+Telecel: [
+[10,40],
+[15,69],
+[20,80],
+[25,110]
+],
+
+AT: [
+[1,5.30],
+[2,10.50],
+[3,15.00],
+[4,19.30],
+[5,24.50],
+[6,26.80],
+[8,36.80],
+[10,44.80],
+[15,63.50],
+[20,83.80],
+[25,99.50],
+[30,121.50],
+[40,163.50],
+[50,203.50]
+]
+
+};
+
+let network="MTN";
+let size="all";
+let chosen=null;
+let verified=false;
+
+const grid=document.getElementById("grid");
+const modal=document.getElementById("modal");
+const phone=document.getElementById("phone");
+const status=document.getElementById("status");
+const proceed=document.getElementById("continue");
+
+function render(){
+
+const term=document.getElementById("search").value.toLowerCase();
+const filter=document.getElementById("filter").value;
+
+const list=prices[network].filter(([gb])=>{
+
+const searchMatch=(gb+"GB "+network).toLowerCase().includes(term);
+
+const sizeMatch=size==="all"||gb===Number(size);
+
+const filterMatch=
+filter==="all"||
+(filter==="small"&&gb<=10)||
+(filter==="medium"&&gb>=11&&gb<=20)||
+(filter==="large"&&gb>=25);
+
+return searchMatch&&sizeMatch&&filterMatch;
+
+});
+
+document.getElementById("heading").textContent=network==="AT"?"AIRTELTIGO BUNDLES":network+" BUNDLES";
+document.getElementById("count").textContent=list.length+" packages";
+
+grid.innerHTML=list.map(([gb,price])=>`
+
+<article class="card">
+<div class="card-top">
+<span>${network==="AT"?"AIRTELTIGO":network.toUpperCase()}</span>
+<span class="instant">✓ INSTANT</span>
 </div>
 
-<div class="feature">
-<div style="font-size:30px">🔒</div>
-<b>Secure Payments</b>
-<p>A simple and secure payment process.</p>
+<h2>${gb}GB</h2>
+<p>${network==="AT"?"AirtelTigo":network} ${gb}GB Data Bundle</p>
+
+<div class="card-bottom">
+<span class="price">GH₵ ${price.toFixed(2)}</span>
+<button class="buy" data-gb="${gb}" data-price="${price}">BUY NOW</button>
 </div>
+</article>
 
-<div class="feature">
-<div style="font-size:30px">🎧</div>
-<b>Customer Support</b>
-<p>We're here to assist you.</p>
-</div>
+`).join("");
 
-</div>
-</section>
+}
 
-<section class="agent">
-<h2>Grow With XPRES</h2>
+document.querySelector(".networks").addEventListener("click",e=>{
 
-<p class="intro">
-Become an Xpres agent and start your own data bundle business.
-</p>
+const button=e.target.closest("[data-network]");
+if(!button)return;
 
-<a class="agent-link" href="become-agent.html">
-BECOME AN AGENT
-</a>
+network=button.dataset.network;
 
-<a class="agent-link" href="agent-login.html">
-AGENT LOGIN
-</a>
-</section>
+document.querySelectorAll(".network").forEach(b=>{
+b.classList.toggle("active",b===button);
+});
 
-<section>
-<h2>Ready to Get Connected?</h2>
+render();
 
-<p class="intro">
-Your preferred data bundle is just a few steps away.
-Start shopping with Xpres today.
-</p>
+});
 
-<br>
+document.getElementById("chips").addEventListener("click",e=>{
 
-<a class="start start-purple" href="packages.html">
-GET STARTED →
-</a>
-</section>
+const button=e.target.closest("[data-size]");
+if(!button)return;
 
-<footer>
-<strong>XPRES DATA BUNDLE PLATFORM</strong>
-<p>Affordable Data. Reliable Connection.</p>
-<a href="packages.html">Buy Data</a>
-<a href="become-agent.html">Become an Agent</a>
-<a href="agent-login.html">Agent Login</a>
-<p>© 2026 XPRES. All rights reserved.</p>
-  <p style="font-weight:bold;letter-spacing:1px;">Powered by IKATS</p>
-</footer>
+size=button.dataset.size;
+
+document.querySelectorAll(".chip").forEach(b=>{
+b.classList.toggle("active",b===button);
+});
+
+render();
+
+});
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("filter").addEventListener("change",render);
+
+grid.addEventListener("click",e=>{
+
+const button=e.target.closest(".buy");
+if(!button)return;
+
+chosen={
+network:network,
+gb:Number(button.dataset.gb),
+price:Number(button.dataset.price)
+};
+
+verified=false;
+
+document.getElementById("selected").innerHTML=
+"<b>"+chosen.network+" "+chosen.gb+"GB</b><br>Price: GH₵ "+chosen.price.toFixed(2);
+
+phone.value="";
+status.className="status";
+status.textContent="";
+proceed.disabled=true;
+
+modal.classList.add("show");
+
+});
+
+document.getElementById("close").onclick=()=>{
+modal.classList.remove("show");
+};
+
+modal.addEventListener("click",e=>{
+if(e.target===modal)modal.classList.remove("show");
+});
+
+phone.addEventListener("input",()=>{
+verified=false;
+proceed.disabled=true;
+status.className="status";
+status.textContent="";
+});
+
+document.getElementById("verify").onclick=()=>{
+
+const number=phone.value.replace(/\D/g,"");
+
+if(!/^0[235][0-9]{8}$/.test(number)){
+
+verified=false;
+status.className="status error";
+status.textContent="✕ Invalid number. Enter a correct 10-digit Ghana number.";
+proceed.disabled=true;
+
+return;
+
+}
+
+verified=true;
+status.className="status success";
+status.textContent="✓ NUMBER VERIFIED SUCCESSFULLY. Correct number. You can proceed.";
+proceed.disabled=false;
+
+};
+
+proceed.onclick=()=>{
+
+if(!verified||!chosen)return;
+
+alert("Number format verified. Payment integration will be connected through the Xpres backend.");
+
+};
+
+render();
+
+</script>
 
 </body>
 </html>
