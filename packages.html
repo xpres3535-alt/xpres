@@ -3,68 +3,444 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#3510b8">
-<title>XPRES | Buy Data Bundles</title>
+<title>XPRES | Data Bundle Platform</title>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f7fc;color:#17142c;font-family:Arial,sans-serif}
-header{background:white;padding:14px 17px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
-.logo{font-size:26px;font-weight:900;color:#4014c3}
-.logo small{display:block;font-size:10px}
-.hero{background:linear-gradient(120deg,#7210d5,#2110a8);color:white;padding:20px}
-.hero h2{margin:0 0 7px}
-.hero p{font-size:13px;margin:0}
-main{padding:14px 12px 90px;max-width:850px;margin:auto}
-.networks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.network{background:white;border:2px solid #ddd;border-radius:12px;padding:13px 3px;font-weight:bold;font-size:13px}
-.network.active{background:#eee8ff;border-color:#4215d5;color:#4215d5}
-.tools{display:grid;grid-template-columns:1fr 105px;gap:8px;margin-top:14px}
-.tools input,.tools select{width:100%;min-width:0;padding:13px 10px;border:1px solid #ddd;border-radius:12px;background:white;font-size:13px}
-.chips{display:flex;gap:7px;overflow-x:auto;padding:13px 0}
-.chip{border:1px solid #ddd;border-radius:20px;padding:9px 13px;background:white;font-weight:bold;white-space:nowrap}
-.chip.active{background:#4215d5;color:white}
-.heading{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
-.heading small{color:#777}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.card{background:white;border:1px solid #ddd;border-radius:15px;padding:12px;box-shadow:0 3px 10px #00000009}
-.card-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:bold;color:#d10b1a}
-.instant{background:#e0f8e4;color:#14752f;border-radius:20px;padding:5px}
-.card h2{font-size:29px;margin:13px 0 4px}
-.card p{font-size:12px;color:#555;margin:0 0 15px}
-.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:3px}
-.price{font-weight:900;font-size:14px;white-space:nowrap}
-.buy{background:#ed101c;color:white;border:0;border-radius:9px;padding:10px 8px;font-size:11px;font-weight:bold}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #ddd;display:flex;justify-content:space-around;padding:10px 2px;z-index:4}
-.bottom a{text-decoration:none;color:#555;font-size:10px;text-align:center}
-.bottom span{display:block;font-size:19px;margin-bottom:3px}
-.bottom a.active{color:#4215d5}
-.modal-bg{display:none;position:fixed;inset:0;background:#000a;z-index:10;align-items:flex-end;justify-content:center;padding:10px}
-.modal-bg.show{display:flex}
-.modal{background:white;border-radius:20px;padding:20px;width:100%;max-width:460px}
-.modal h2{font-size:20px}
-.close{float:right;border:0;background:#eee;border-radius:50%;padding:9px}
-.selected{background:#f1ebff;border-radius:12px;padding:13px;margin:15px 0}
-.phone{width:100%;padding:15px;border:1px solid #bbb;border-radius:10px;font-size:17px}
-.verify,.continue{width:100%;padding:14px;border:0;border-radius:10px;color:white;font-weight:bold;margin-top:12px}
-.verify{background:#4215d5}
-.continue{background:#16823c}
-.continue:disabled{background:#aaa}
-.status{display:none;padding:13px;margin-top:12px;border-radius:10px;font-size:13px;font-weight:bold}
-.status.success{display:block;background:#e2f8e9;color:#14752f;border:1px solid #a8e5b8}
-.status.error{display:block;background:#ffe7e7;color:#b00020}
-.note{font-size:11px;color:#777;line-height:1.5}
-@media(max-width:350px){.grid{grid-template-columns:1fr}}
+
+body{
+ margin:0;
+ background:#f7f7fc;
+ color:#17142c;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ background:white;
+ padding:13px 15px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ position:sticky;
+ top:0;
+ z-index:5;
+ box-shadow:0 2px 10px #0000000b;
+}
+
+.logo{
+ font-size:29px;
+ font-weight:900;
+ color:#4014c3;
+ letter-spacing:-1px;
+}
+
+.logo small{
+ display:block;
+ font-size:10px;
+ letter-spacing:1px;
+}
+
+.agent-top{
+ background:#4014c3;
+ color:white;
+ padding:12px 13px;
+ border-radius:10px;
+ font-size:12px;
+ font-weight:bold;
+ text-decoration:none;
+ white-space:nowrap;
+}
+
+.hero{
+ background:linear-gradient(120deg,#7210d5,#2110a8);
+ color:white;
+ padding:23px 18px;
+}
+
+.hero h2{
+ margin:0 0 9px;
+ font-size:25px;
+}
+
+.hero p{
+ margin:0;
+ font-size:13px;
+ line-height:1.6;
+}
+
+main{
+ padding:13px 12px 100px;
+ max-width:850px;
+ margin:auto;
+}
+
+.networks{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:8px;
+}
+
+.network{
+ background:white;
+ border:2px solid #ddd;
+ border-radius:13px;
+ padding:10px 3px;
+ font-weight:bold;
+ font-size:12px;
+ min-height:75px;
+}
+
+.network.active[data-network="MTN"]{
+ background:#fff5c9;
+ border-color:#ffcc00;
+ color:#0754a5;
+}
+
+.network.active[data-network="Telecel"]{
+ background:#ffe6e8;
+ border-color:#ed101c;
+ color:#c60012;
+}
+
+.network.active[data-network="AT"]{
+ background:#e5f3ff;
+ border-color:#0875d1;
+ color:#0759a5;
+}
+
+.brand-logo{
+ display:inline-flex;
+ justify-content:center;
+ align-items:center;
+ min-width:54px;
+ height:30px;
+ padding:4px 8px;
+ border-radius:6px;
+ font-weight:900;
+ font-size:14px;
+}
+
+.mtn-logo{
+ background:#ffcc00;
+ color:#0754a5;
+}
+
+.telecel-logo{
+ background:#ed101c;
+ color:white;
+}
+
+.at-logo{
+ background:#0875d1;
+ color:white;
+}
+
+.network .brand-logo{
+ margin-bottom:5px;
+}
+
+.tools{
+ display:grid;
+ grid-template-columns:1fr 105px;
+ gap:8px;
+ margin-top:14px;
+}
+
+.tools input,.tools select{
+ width:100%;
+ min-width:0;
+ padding:14px 10px;
+ border:1px solid #ddd;
+ border-radius:12px;
+ background:white;
+ font-size:13px;
+}
+
+.chips{
+ display:flex;
+ gap:7px;
+ overflow-x:auto;
+ padding:13px 0;
+ scrollbar-width:none;
+}
+
+.chips::-webkit-scrollbar{
+ display:none;
+}
+
+.chip{
+ border:1px solid #ddd;
+ border-radius:20px;
+ padding:10px 14px;
+ background:white;
+ font-weight:bold;
+ white-space:nowrap;
+}
+
+.chip.active{
+ background:#4215d5;
+ color:white;
+ border-color:#4215d5;
+}
+
+.heading{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin:13px 0;
+}
+
+.heading small{
+ color:#777;
+}
+
+.grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+}
+
+.card{
+ background:white;
+ border:1px solid #ddd;
+ border-radius:16px;
+ padding:12px;
+ box-shadow:0 3px 10px #00000009;
+ min-width:0;
+}
+
+.card-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:4px;
+}
+
+.network-name{
+ font-size:10px;
+ font-weight:bold;
+}
+
+.instant{
+ background:#e0f8e4;
+ color:#14752f;
+ border-radius:20px;
+ padding:5px 7px;
+ font-size:9px;
+ font-weight:bold;
+ white-space:nowrap;
+}
+
+.card h2{
+ font-size:29px;
+ margin:13px 0 4px;
+}
+
+.card p{
+ font-size:12px;
+ color:#555;
+ margin:0 0 15px;
+}
+
+.card-bottom{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:4px;
+}
+
+.price{
+ font-weight:900;
+ font-size:14px;
+ white-space:nowrap;
+}
+
+.buy{
+ border:0;
+ border-radius:9px;
+ padding:11px 9px;
+ font-size:11px;
+ font-weight:900;
+ white-space:nowrap;
+}
+
+.buy.mtn-buy{
+ background:#ffcc00;
+ color:#17142c;
+}
+
+.buy.telecel-buy{
+ background:#ed101c;
+ color:white;
+}
+
+.buy.at-buy{
+ background:#0875d1;
+ color:white;
+ border:2px solid white;
+ outline:1px solid #0875d1;
+}
+
+.bottom{
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ background:white;
+ border-top:1px solid #ddd;
+ display:flex;
+ justify-content:space-around;
+ padding:10px 2px;
+ z-index:4;
+}
+
+.bottom a{
+ text-decoration:none;
+ color:#555;
+ font-size:10px;
+ text-align:center;
+}
+
+.bottom span{
+ display:block;
+ font-size:19px;
+ margin-bottom:3px;
+}
+
+.bottom a.active{
+ color:#4215d5;
+}
+
+.modal-bg{
+ display:none;
+ position:fixed;
+ inset:0;
+ background:#000a;
+ z-index:10;
+ align-items:flex-end;
+ justify-content:center;
+ padding:10px;
+}
+
+.modal-bg.show{
+ display:flex;
+}
+
+.modal{
+ background:white;
+ border-radius:20px;
+ padding:20px;
+ width:100%;
+ max-width:460px;
+ max-height:90vh;
+ overflow-y:auto;
+}
+
+.modal h2{
+ font-size:20px;
+}
+
+.close{
+ float:right;
+ border:0;
+ background:#eee;
+ border-radius:50%;
+ padding:9px;
+}
+
+.selected{
+ background:#f1ebff;
+ border-radius:12px;
+ padding:14px;
+ margin:15px 0;
+}
+
+.phone{
+ width:100%;
+ padding:15px;
+ border:1px solid #bbb;
+ border-radius:10px;
+ font-size:17px;
+}
+
+.verify,.continue{
+ width:100%;
+ padding:14px;
+ border:0;
+ border-radius:10px;
+ color:white;
+ font-weight:bold;
+ margin-top:12px;
+}
+
+.verify{
+ background:#4215d5;
+}
+
+.continue{
+ background:#16823c;
+}
+
+.continue:disabled{
+ background:#aaa;
+}
+
+.status{
+ display:none;
+ padding:13px;
+ margin-top:12px;
+ border-radius:10px;
+ font-size:13px;
+ font-weight:bold;
+}
+
+.status.success{
+ display:block;
+ background:#e2f8e9;
+ color:#14752f;
+ border:1px solid #a8e5b8;
+}
+
+.status.error{
+ display:block;
+ background:#ffe7e7;
+ color:#b00020;
+}
+
+.note{
+ font-size:11px;
+ color:#777;
+ line-height:1.6;
+}
+
+@media(max-width:350px){
+ .grid{grid-template-columns:1fr}
+ .logo{font-size:24px}
+ .agent-top{font-size:10px;padding:10px}
+}
 </style>
 </head>
 
 <body>
 
 <header>
-<a href="index.html" style="text-decoration:none;color:#4014c3;font-size:13px">← Back</a>
-<div class="logo">✕ XPRES<small>DATA BUNDLE PLATFORM</small></div>
-<span>♙</span>
+
+<a href="index.html" style="text-decoration:none;color:#4014c3;font-size:13px;font-weight:bold">
+← Back
+</a>
+
+<div class="logo">
+XPRES
+<small>DATA BUNDLE PLATFORM</small>
+</div>
+
+<a href="become-agent.html" class="agent-top">
+♙ Become an Agent
+</a>
+
 </header>
 
 <section class="hero">
@@ -74,31 +450,60 @@ main{padding:14px 12px 90px;max-width:850px;margin:auto}
 
 <main>
 
+<!-- NETWORK SELECTION -->
+
 <div class="networks">
-<button class="network active" data-network="MTN">🟡 MTN</button>
-<button class="network" data-network="Telecel">🔴 TELECEL</button>
-<button class="network" data-network="AT">🔵 AIRTELTIGO</button>
+
+<button class="network active" data-network="MTN">
+<span class="brand-logo mtn-logo">MTN</span>
+<br>MTN
+</button>
+
+<button class="network" data-network="Telecel">
+<span class="brand-logo telecel-logo">T</span>
+<br>TELECEL
+</button>
+
+<button class="network" data-network="AT">
+<span class="brand-logo at-logo">AT</span>
+<br>AIRTELTIGO
+</button>
+
 </div>
 
+<!-- SEARCH AND FILTER -->
+
 <div class="tools">
+
 <input id="search" type="search" placeholder="Search bundles...">
+
 <select id="filter">
 <option value="all">All sizes</option>
 <option value="small">1–10GB</option>
 <option value="medium">11–20GB</option>
 <option value="large">25GB+</option>
 </select>
+
 </div>
 
+<!-- QUICK SIZE FILTER -->
+
 <div class="chips" id="chips">
+
 <button class="chip active" data-size="all">ALL</button>
 <button class="chip" data-size="1">1GB</button>
+<button class="chip" data-size="2">2GB</button>
+<button class="chip" data-size="3">3GB</button>
 <button class="chip" data-size="5">5GB</button>
+<button class="chip" data-size="8">8GB</button>
 <button class="chip" data-size="10">10GB</button>
 <button class="chip" data-size="15">15GB</button>
 <button class="chip" data-size="20">20GB</button>
+<button class="chip" data-size="25">25GB</button>
 <button class="chip" data-size="30">30GB</button>
+<button class="chip" data-size="40">40GB</button>
 <button class="chip" data-size="50">50GB</button>
+
 </div>
 
 <div class="heading">
@@ -106,32 +511,70 @@ main{padding:14px 12px 90px;max-width:850px;margin:auto}
 <small id="count"></small>
 </div>
 
+<!-- PACKAGES -->
+
 <div class="grid" id="grid"></div>
 
 </main>
 
+<!-- BOTTOM NAVIGATION -->
+
 <nav class="bottom">
-<a href="packages.html" class="active"><span>🛒</span>Buy</a>
-<a href="become-agent.html"><span>♙</span>Agent</a>
-<a href="track.html"><span>▣</span>Track</a>
-<a href="bulk.html"><span>▤</span>Bulk</a>
-<a href="history.html"><span>◷</span>History</a>
-<a href="help.html"><span>🎧</span>Help</a>
+
+<a href="packages.html" class="active">
+<span>🛒</span>Buy
+</a>
+
+<a href="become-agent.html">
+<span>♙</span>Agent
+</a>
+
+<a href="track.html">
+<span>▣</span>Track
+</a>
+
+<a href="bulk.html">
+<span>▤</span>Bulk
+</a>
+
+<a href="history.html">
+<span>◷</span>History
+</a>
+
+<a href="help.html">
+<span>🎧</span>Help
+</a>
+
 </nav>
 
+<!-- PURCHASE POPUP -->
+
 <div class="modal-bg" id="modal">
+
 <div class="modal">
 
 <button class="close" id="close">✕</button>
+
 <h2>Complete Your Purchase</h2>
 
 <div class="selected" id="selected"></div>
 
-<label><b>Recipient phone number</b></label>
-<br><br>
-<input class="phone" id="phone" type="tel" maxlength="10" inputmode="numeric" placeholder="0241234567">
+<label for="phone"><b>Recipient phone number</b></label>
 
-<button class="verify" id="verify">VERIFY NUMBER</button>
+<br><br>
+
+<input
+class="phone"
+id="phone"
+type="tel"
+maxlength="10"
+inputmode="numeric"
+placeholder="0241234567"
+>
+
+<button class="verify" id="verify">
+VERIFY NUMBER
+</button>
 
 <div class="status" id="status" aria-live="polite"></div>
 
@@ -140,7 +583,7 @@ CONTINUE TO PAYMENT
 </button>
 
 <p class="note">
-Verification currently checks the Ghanaian phone number format only. Live SIM ownership and network verification will require a connected verification service.
+Number verification currently checks the Ghanaian phone number format only. Actual SIM ownership and network verification will be connected through the Xpres backend.
 </p>
 
 </div>
@@ -148,12 +591,11 @@ Verification currently checks the Ghanaian phone number format only. Live SIM ow
 
 <script>
 
-// XPRES OFFICIAL DISPLAY PRICES
-// AirtelTigo uses the same prices as MTN.
+// XPRES PACKAGE PRICES
 
 const prices = {
 
-MTN: [
+MTN:[
 [1,5.30],
 [2,10.50],
 [3,15.00],
@@ -170,14 +612,14 @@ MTN: [
 [50,203.50]
 ],
 
-Telecel: [
+Telecel:[
 [10,40],
 [15,69],
 [20,80],
 [25,110]
 ],
 
-AT: [
+AT:[
 [1,5.30],
 [2,10.50],
 [3,15.00],
@@ -196,6 +638,8 @@ AT: [
 
 };
 
+// APPLICATION STATE
+
 let network="MTN";
 let size="all";
 let chosen=null;
@@ -207,14 +651,43 @@ const phone=document.getElementById("phone");
 const status=document.getElementById("status");
 const proceed=document.getElementById("continue");
 
+// NETWORK LOGO
+
+function logoForNetwork(){
+
+if(network==="MTN"){
+return '<span class="brand-logo mtn-logo">MTN</span>';
+}
+
+if(network==="Telecel"){
+return '<span class="brand-logo telecel-logo">T</span>';
+}
+
+return '<span class="brand-logo at-logo">AT</span>';
+
+}
+
+// NETWORK NAME
+
+function networkLabel(){
+
+if(network==="AT")return "AirtelTigo";
+
+return network;
+
+}
+
+// RENDER PACKAGES
+
 function render(){
 
 const term=document.getElementById("search").value.toLowerCase();
+
 const filter=document.getElementById("filter").value;
 
 const list=prices[network].filter(([gb])=>{
 
-const searchMatch=(gb+"GB "+network).toLowerCase().includes(term);
+const searchMatch=(gb+"GB "+networkLabel()).toLowerCase().includes(term);
 
 const sizeMatch=size==="all"||gb===Number(size);
 
@@ -228,33 +701,60 @@ return searchMatch&&sizeMatch&&filterMatch;
 
 });
 
-document.getElementById("heading").textContent=network==="AT"?"AIRTELTIGO BUNDLES":network+" BUNDLES";
-document.getElementById("count").textContent=list.length+" packages";
+document.getElementById("heading").textContent=
+networkLabel().toUpperCase()+" BUNDLES";
+
+document.getElementById("count").textContent=
+list.length+" packages";
+
+const buttonClass=
+network==="MTN"?"mtn-buy":
+network==="Telecel"?"telecel-buy":"at-buy";
 
 grid.innerHTML=list.map(([gb,price])=>`
 
 <article class="card">
+
 <div class="card-top">
-<span>${network==="AT"?"AIRTELTIGO":network.toUpperCase()}</span>
+
+${logoForNetwork()}
+
 <span class="instant">✓ INSTANT</span>
+
 </div>
 
 <h2>${gb}GB</h2>
-<p>${network==="AT"?"AirtelTigo":network} ${gb}GB Data Bundle</p>
+
+<p>${networkLabel()} ${gb}GB Data Bundle</p>
 
 <div class="card-bottom">
-<span class="price">GH₵ ${price.toFixed(2)}</span>
-<button class="buy" data-gb="${gb}" data-price="${price}">BUY NOW</button>
+
+<span class="price">
+GH₵ ${price.toFixed(2)}
+</span>
+
+<button
+class="buy ${buttonClass}"
+data-gb="${gb}"
+data-price="${price}"
+>
+BUY NOW
+</button>
+
 </div>
+
 </article>
 
 `).join("");
 
 }
 
+// CHANGE NETWORK
+
 document.querySelector(".networks").addEventListener("click",e=>{
 
 const button=e.target.closest("[data-network]");
+
 if(!button)return;
 
 network=button.dataset.network;
@@ -263,13 +763,22 @@ document.querySelectorAll(".network").forEach(b=>{
 b.classList.toggle("active",b===button);
 });
 
+size="all";
+
+document.querySelectorAll(".chip").forEach(b=>{
+b.classList.toggle("active",b.dataset.size==="all");
+});
+
 render();
 
 });
 
+// SIZE FILTER
+
 document.getElementById("chips").addEventListener("click",e=>{
 
 const button=e.target.closest("[data-size]");
+
 if(!button)return;
 
 size=button.dataset.size;
@@ -282,12 +791,18 @@ render();
 
 });
 
+// SEARCH AND FILTER
+
 document.getElementById("search").addEventListener("input",render);
+
 document.getElementById("filter").addEventListener("change",render);
+
+// OPEN PURCHASE POPUP
 
 grid.addEventListener("click",e=>{
 
 const button=e.target.closest(".buy");
+
 if(!button)return;
 
 chosen={
@@ -299,31 +814,45 @@ price:Number(button.dataset.price)
 verified=false;
 
 document.getElementById("selected").innerHTML=
-"<b>"+chosen.network+" "+chosen.gb+"GB</b><br>Price: GH₵ "+chosen.price.toFixed(2);
+"<b>"+networkLabel()+" "+chosen.gb+"GB</b><br><br>Price: GH₵ "+chosen.price.toFixed(2);
 
 phone.value="";
+
 status.className="status";
 status.textContent="";
+
 proceed.disabled=true;
 
 modal.classList.add("show");
 
 });
 
+// CLOSE POPUP
+
 document.getElementById("close").onclick=()=>{
 modal.classList.remove("show");
 };
 
 modal.addEventListener("click",e=>{
-if(e.target===modal)modal.classList.remove("show");
+if(e.target===modal){
+modal.classList.remove("show");
+}
 });
 
+// RESET VERIFICATION WHEN NUMBER CHANGES
+
 phone.addEventListener("input",()=>{
+
 verified=false;
+
 proceed.disabled=true;
+
 status.className="status";
 status.textContent="";
+
 });
+
+// VERIFY NUMBER
 
 document.getElementById("verify").onclick=()=>{
 
@@ -332,8 +861,12 @@ const number=phone.value.replace(/\D/g,"");
 if(!/^0[235][0-9]{8}$/.test(number)){
 
 verified=false;
+
 status.className="status error";
-status.textContent="✕ Invalid number. Enter a correct 10-digit Ghana number.";
+
+status.textContent=
+"✕ Invalid number. Enter a correct 10-digit Ghana mobile number.";
+
 proceed.disabled=true;
 
 return;
@@ -341,19 +874,29 @@ return;
 }
 
 verified=true;
+
 status.className="status success";
-status.textContent="✓ NUMBER VERIFIED SUCCESSFULLY. Correct number. You can proceed.";
+
+status.textContent=
+"✓ NUMBER VERIFIED SUCCESSFULLY. Correct number. You can proceed.";
+
 proceed.disabled=false;
 
 };
+
+// PAYMENT PLACEHOLDER
 
 proceed.onclick=()=>{
 
 if(!verified||!chosen)return;
 
-alert("Number format verified. Payment integration will be connected through the Xpres backend.");
+alert(
+"Number format verified. Xpres payment gateway integration is the next stage."
+);
 
 };
+
+// INITIAL DISPLAY
 
 render();
 
