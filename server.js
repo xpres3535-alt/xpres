@@ -58,9 +58,9 @@ app.post("/api/payments/initialize", async (req, res) => {
       });
     }
 
+    
     const {
       phone,
-      amount,
       network,
       bundle,
       customerType,
@@ -74,20 +74,59 @@ app.post("/api/payments/initialize", async (req, res) => {
       });
     }
 
-    const price = Number(amount);
+    const prices = {
+      MTN: {
+        "1GB": 5.30,
+        "2GB": 10.50,
+        "3GB": 15.00,
+        "4GB": 19.30,
+        "5GB": 24.50,
+        "6GB": 26.80,
+        "8GB": 36.80,
+        "10GB": 44.80,
+        "15GB": 63.50,
+        "20GB": 83.80,
+        "25GB": 99.50,
+        "30GB": 121.50,
+        "40GB": 163.50,
+        "50GB": 203.50
+      },
+      AIRTELTIGO: {
+        "1GB": 5.30,
+        "2GB": 10.50,
+        "3GB": 15.00,
+        "4GB": 19.30,
+        "5GB": 24.50,
+        "6GB": 26.80,
+        "8GB": 36.80,
+        "10GB": 44.80,
+        "15GB": 63.50,
+        "20GB": 83.80,
+        "25GB": 99.50,
+        "30GB": 121.50,
+        "40GB": 163.50,
+        "50GB": 203.50
+      },
+      TELECEL: {
+        "10GB": 40,
+        "15GB": 69,
+        "20GB": 80,
+        "25GB": 110
+      }
+    };
 
-    if (!Number.isFinite(price) || price <= 0) {
+    const selectedNetwork = String(network).toUpperCase();
+    const selectedBundle = String(bundle).toUpperCase();
+
+    const price = prices[selectedNetwork]?.[selectedBundle];
+
+    if (!price) {
       return res.status(400).json({
         success: false,
-        message: "Invalid payment amount"
+        message: "Invalid network or bundle"
       });
     }
 
-    if (!network || !bundle) {
-      return res.status(400).json({
-        success: false,
-        message: "Network and bundle are required"
-      });
     }
 
     const { reference, email } =
