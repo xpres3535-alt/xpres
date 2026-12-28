@@ -41,6 +41,7 @@ await pool.query(`
   ADD COLUMN IF NOT EXISTS datamart_response JSONB
 `);
   console.log("XPRES payments table is ready");
+console.log("XPRES DataMart delivery columns are ready");
 }
 app.use(cors());
 app.use(express.json({
