@@ -336,6 +336,7 @@ app.post(
       }
 
       const event = req.body;
+      console.log("XPRES webhook received:", event.event);
 
       if (event.event === "charge.success") {
         const reference = event.data.reference;
