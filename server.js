@@ -127,8 +127,6 @@ app.post("/api/payments/initialize", async (req, res) => {
       });
     }
 
-    }
-
     const { reference, email } =
       createPaymentIdentity(phone);
 
