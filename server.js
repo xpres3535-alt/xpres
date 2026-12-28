@@ -28,10 +28,18 @@ async function setupDatabase() {
       status VARCHAR(30) DEFAULT 'pending',
       paid_at TIMESTAMPTZ,
       metadata JSONB,
+      delivery_status VARCHAR(30) DEFAULT 'not_started',
+datamart_reference TEXT,
+datamart_response JSONB,
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
   `);
-
+await pool.query(`
+  ALTER TABLE payments
+  ADD COLUMN IF NOT EXISTS delivery_status VARCHAR(30) DEFAULT 'not_started',
+  ADD COLUMN IF NOT EXISTS datamart_reference TEXT,
+  ADD COLUMN IF NOT EXISTS datamart_response JSONB
+`);
   console.log("XPRES payments table is ready");
 }
 app.use(cors());
@@ -454,7 +462,7 @@ app.post(
 );
 
 console.log("XPRES payment saved:", reference);
-          console.log("XPRES payment saved:", reference);
+        
         }
       }
 
