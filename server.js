@@ -298,6 +298,41 @@ async function verifyPaystackTransaction(reference) {
 
   return result.data;
 }
+// Submit a data purchase to DataMart
+async function purchaseDataMartOrder(order) {
+  if (!DATAMART_API_KEY) {
+    throw new Error("DataMart API key is missing");
+  }
+
+  const response = await fetch(
+    `${DATAMART_API_URL}/purchase`,
+    {
+      method: "POST",
+      headers: {
+        "X-API-Key": DATAMART_API_KEY,
+        "Content-Type": "application/json",
+        "X-Idempotency-Key": order.reference
+      },
+      body: JSON.stringify({
+        phoneNumber: order.phone,
+        network: order.network,
+        capacity: Number(order.bundle.replace(/GB/i, "")),
+        gateway: "wallet",
+        ref: order.reference
+      })
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.message || "DataMart purchase failed"
+    );
+  }
+
+  return result;
+}
 
 // Customer checks payment status
 app.get("/api/payments/verify/:reference", async (req, res) => {
