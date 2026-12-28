@@ -11,6 +11,9 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
+const DATAMART_API_URL = "https://api.datamartgh.shop/api";
+
+const DATAMART_API_KEY = process.env.DATAMART_API_KEY;
 async function setupDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS payments (
