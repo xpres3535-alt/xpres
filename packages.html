@@ -884,16 +884,46 @@ proceed.disabled=false;
 
 };
 
-// PAYMENT PLACEHOLDER
+// PAYSTACK PAYMENT INITIALIZATION
 
-proceed.onclick=()=>{
+proceed.onclick = async () => {
+  if (!verified || !chosen) return;
 
-if(!verified||!chosen)return;
+  proceed.disabled = true;
+  proceed.textContent = "CONNECTING TO PAYSTACK...";
 
-alert(
-"Number format verified. Xpres payment gateway integration is the next stage."
-);
+  try {
+    const response = await fetch(
+      "https://xpres-jw62.onrender.com/api/payments/initialize",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          phone: phone.value.trim(),
+          amount: chosen.price,
+          network: networkLabel(),
+          bundle: chosen.gb + "GB",
+          customerType: "direct"
+        })
+      }
+    );
 
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Payment could not start");
+    }
+
+    window.location.href = result.authorization_url;
+
+  } catch (error) {
+    status.className = "status error";
+    status.textContent = error.message;
+    proceed.disabled = false;
+    proceed.textContent = "CONTINUE TO PAYMENT";
+  }
 };
 
 // INITIAL DISPLAY
