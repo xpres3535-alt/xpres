@@ -11,6 +11,26 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
+async function setupDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS payments (
+      reference TEXT PRIMARY KEY,
+      phone VARCHAR(20) NOT NULL,
+      network VARCHAR(30) NOT NULL,
+      bundle VARCHAR(20) NOT NULL,
+      customer_type VARCHAR(30) DEFAULT 'direct',
+      agent_id TEXT,
+      amount NUMERIC(12,2) NOT NULL,
+      currency VARCHAR(10) DEFAULT 'GHS',
+      status VARCHAR(30) DEFAULT 'pending',
+      paid_at TIMESTAMPTZ,
+      metadata JSONB,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+
+  console.log("XPRES payments table is ready");
+}
 app.use(cors());
 app.use(express.json({
   verify: (req, res, buf) => {
@@ -316,7 +336,14 @@ app.post(
   }
 );
 
-// Start server
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`XPRES API running on port ${PORT}`);
-});
+// Start server after database setup
+setupDatabase()
+  .then(() => {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`XPRES API running on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Database setup failed:", error);
+    process.exit(1);
+  });
