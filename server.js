@@ -353,7 +353,21 @@ app.post(
             transaction.amount
           );
 
-          // Persistent order and receipt storage will be added next.
+          await pool.query(
+  `UPDATE payments
+   SET status = $1,
+       paid_at = $2,
+       metadata = $3
+   WHERE reference = $4`,
+  [
+    "success",
+    transaction.paid_at,
+    JSON.stringify(transaction.metadata || {}),
+    reference
+  ]
+);
+
+console.log("XPRES payment saved:", reference);
         }
       }
 
