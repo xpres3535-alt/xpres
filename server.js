@@ -513,6 +513,10 @@ await pool.query(
     reference
   ]
 );
+        const delivery = await deliverPaidOrder(
+      reference,
+      transaction
+    );
     return res.json({
       success: true,
       paid: true,
@@ -521,6 +525,7 @@ await pool.query(
       currency: transaction.currency,
       paid_at: transaction.paid_at,
       metadata: transaction.metadata
+            delivery_status: delivery.deliveryStatus,
     });
 
   } catch (error) {
@@ -593,6 +598,10 @@ app.post(
     reference
   ]
 );
+                    await deliverPaidOrder(
+            reference,
+            transaction
+          );
 
 console.log("XPRES payment saved:", reference);
         
