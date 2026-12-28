@@ -7,7 +7,11 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({
+  verify: (req, res, buf) => {
+    req.rawBody = Buffer.from(buf);
+  }
+}));
 
 // Check that the server is running
 app.get("/", (req, res) => {
@@ -226,7 +230,7 @@ app.post(
 
       const expectedSignature = crypto
         .createHmac("sha512", secret)
-        .update(req.body)
+        .update(req.rawBody)
         .digest("hex");
 
       const supplied = Buffer.from(signature, "hex");
@@ -239,7 +243,7 @@ app.post(
         return res.sendStatus(401);
       }
 
-      const event = JSON.parse(req.body.toString("utf8"));
+      const event = req.body;
 
       if (event.event === "charge.success") {
         const reference = event.data.reference;
