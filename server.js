@@ -61,6 +61,53 @@ app.get("/api/health", (req, res) => {
 function validPhone(phone) {
   return /^0[235][0-9]{8}$/.test(phone);
 }
+// Verify customer phone number with DataMart
+app.post("/api/datamart/verify-number", async (req, res) => {
+  try {
+    if (!DATAMART_API_KEY) {
+      return res.status(500).json({
+        success: false,
+        message: "DataMart API key is missing"
+      });
+    }
+
+    const { phoneNumber, network } = req.body;
+
+    if (!validPhone(String(phoneNumber || ""))) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid Ghana phone number"
+      });
+    }
+
+    const response = await fetch(
+      `${DATAMART_API_URL}/developer/verify-number`,
+      {
+        method: "POST",
+        headers: {
+          "X-API-Key": DATAMART_API_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          phoneNumber,
+          network
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    return res.status(response.status).json(result);
+
+  } catch (error) {
+    console.error("DataMart phone verification error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not verify phone number"
+    });
+  }
+});
 
 // Generate a unique reference and email alias
 function createPaymentIdentity(phone) {
