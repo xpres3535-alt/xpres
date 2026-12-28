@@ -1,5 +1,7 @@
+
 const express = require("express");
 const cors = require("cors");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -7,10 +9,11 @@ const PORT = process.env.PORT || 10000;
 app.use(cors());
 app.use(express.json());
 
+// Check that the server is running
 app.get("/", (req, res) => {
   res.json({
     success: true,
-    message: "XPRES API is running"
+    message: "XPRES Paystack API is running"
   });
 });
 
@@ -22,6 +25,252 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Ghana phone number validation
+function validPhone(phone) {
+  return /^0[235][0-9]{8}$/.test(phone);
+}
+
+// Generate a unique reference and email alias
+function createPaymentIdentity(phone) {
+  const reference =
+    "XPR-" + Date.now() + "-" +
+    crypto.randomBytes(4).toString("hex").toUpperCase();
+
+  const email =
+    `${phone}.${reference.toLowerCase()}@payments.xpresgh.com`;
+
+  return { reference, email };
+}
+
+// Initialize Paystack payment
+app.post("/api/payments/initialize", async (req, res) => {
+  try {
+    const secret = process.env.PAYSTACK_SECRET_KEY;
+
+    if (!secret || !secret.startsWith("sk_live_")) {
+      return res.status(500).json({
+        success: false,
+        message: "Paystack Live Secret Key is not configured"
+      });
+    }
+
+    const {
+      phone,
+      amount,
+      network,
+      bundle,
+      customerType,
+      agentId
+    } = req.body;
+
+    if (!validPhone(String(phone || ""))) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid Ghana phone number"
+      });
+    }
+
+    const price = Number(amount);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment amount"
+      });
+    }
+
+    if (!network || !bundle) {
+      return res.status(400).json({
+        success: false,
+        message: "Network and bundle are required"
+      });
+    }
+
+    const { reference, email } =
+      createPaymentIdentity(phone);
+
+    const paymentData = {
+      email,
+      amount: Math.round(price * 100),
+      currency: "GHS",
+      reference,
+      callback_url: process.env.XPRES_CALLBACK_URL || undefined,
+      metadata: {
+        platform: "XPRES",
+        customer_phone: phone,
+        network,
+        bundle,
+        customer_type: customerType || "direct",
+        agent_id: agentId || null
+      }
+    };
+
+    const response = await fetch(
+      "https://api.paystack.co/transaction/initialize",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(paymentData)
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.status) {
+      return res.status(400).json({
+        success: false,
+        message: result.message || "Could not initialize payment"
+      });
+    }
+
+    return res.json({
+      success: true,
+      reference,
+      authorization_url: result.data.authorization_url,
+      access_code: result.data.access_code
+    });
+
+  } catch (error) {
+    console.error("Payment initialization error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Payment initialization failed"
+    });
+  }
+});
+
+// Verify a transaction directly with Paystack
+async function verifyPaystackTransaction(reference) {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+
+  const response = await fetch(
+    `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${secret}`
+      }
+    }
+  );
+
+  const result = await response.json();
+
+  if (!response.ok || !result.status) {
+    throw new Error("Paystack verification failed");
+  }
+
+  return result.data;
+}
+
+// Customer checks payment status
+app.get("/api/payments/verify/:reference", async (req, res) => {
+  try {
+    const reference = req.params.reference;
+
+    if (!/^XPR-[0-9]+-[A-F0-9]+$/i.test(reference)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction reference"
+      });
+    }
+
+    const transaction =
+      await verifyPaystackTransaction(reference);
+
+    if (
+      transaction.status !== "success" ||
+      transaction.reference !== reference
+    ) {
+      return res.json({
+        success: true,
+        paid: false,
+        status: transaction.status
+      });
+    }
+
+    return res.json({
+      success: true,
+      paid: true,
+      reference: transaction.reference,
+      amount: transaction.amount / 100,
+      currency: transaction.currency,
+      paid_at: transaction.paid_at,
+      metadata: transaction.metadata
+    });
+
+  } catch (error) {
+    console.error("Payment verification error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not verify payment"
+    });
+  }
+});
+
+// Paystack webhook: preserve the original request body
+app.post(
+  "/api/paystack/webhook",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    try {
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      const signature = req.headers["x-paystack-signature"];
+
+      if (!secret || !signature) {
+        return res.sendStatus(401);
+      }
+
+      const expectedSignature = crypto
+        .createHmac("sha512", secret)
+        .update(req.body)
+        .digest("hex");
+
+      const supplied = Buffer.from(signature, "hex");
+      const expected = Buffer.from(expectedSignature, "hex");
+
+      if (
+        supplied.length !== expected.length ||
+        !crypto.timingSafeEqual(supplied, expected)
+      ) {
+        return res.sendStatus(401);
+      }
+
+      const event = JSON.parse(req.body.toString("utf8"));
+
+      if (event.event === "charge.success") {
+        const reference = event.data.reference;
+
+        const transaction =
+          await verifyPaystackTransaction(reference);
+
+        if (
+          transaction.status === "success" &&
+          transaction.reference === reference
+        ) {
+          console.log(
+            "Verified XPRES payment:",
+            reference,
+            transaction.amount
+          );
+
+          // Persistent order and receipt storage will be added next.
+        }
+      }
+
+      return res.sendStatus(200);
+
+    } catch (error) {
+      console.error("Paystack webhook error:", error);
+      return res.sendStatus(500);
+    }
+  }
+);
+
+// Start server
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`XPRES API running on port ${PORT}`);
 });
