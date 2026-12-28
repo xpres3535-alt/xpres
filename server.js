@@ -342,6 +342,138 @@ async function purchaseDataMartOrder(order) {
 
   return result;
 }
+// Safely process one paid order through DataMart
+async function deliverPaidOrder(reference, transaction) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const orderResult = await client.query(
+      `SELECT * FROM payments
+       WHERE reference = $1
+       FOR UPDATE`,
+      [reference]
+    );
+
+    if (orderResult.rows.length === 0) {
+      throw new Error("XPRES payment record not found");
+    }
+
+    const order = orderResult.rows[0];
+
+    if (order.status !== "success") {
+      throw new Error("Payment is not confirmed");
+    }
+
+    if (
+      Math.round(Number(order.amount) * 100) !==
+      Number(transaction.amount)
+    ) {
+      throw new Error("Payment amount mismatch");
+    }
+
+    if (order.delivery_status !== "not_started") {
+      await client.query("COMMIT");
+
+      return {
+        alreadyProcessed: true,
+        deliveryStatus: order.delivery_status
+      };
+    }
+
+    await client.query(
+      `UPDATE payments
+       SET delivery_status = 'processing'
+       WHERE reference = $1`,
+      [reference]
+    );
+
+    await client.query("COMMIT");
+
+    const networkMap = {
+      MTN: "YELLO",
+      TELECEL: "TELECEL",
+      AIRTELTIGO: "AT_PREMIUM"
+    };
+
+    const network =
+      networkMap[String(order.network).toUpperCase()];
+
+    if (!network) {
+      throw new Error("Unsupported DataMart network");
+    }
+
+    const result = await purchaseDataMartOrder({
+      reference,
+      phone: order.phone,
+      network,
+      bundle: order.bundle
+    });
+
+    if (result.status !== "success") {
+      throw new Error(
+        result.message || "DataMart purchase unsuccessful"
+      );
+    }
+
+    const providerStatus =
+      String(result.data?.orderStatus || "").toLowerCase();
+
+    const deliveryStatus =
+      providerStatus === "completed"
+        ? "delivered"
+        : "pending";
+
+    await pool.query(
+      `UPDATE payments
+       SET delivery_status = $1,
+           datamart_reference = $2,
+           datamart_response = $3
+       WHERE reference = $4`,
+      [
+        deliveryStatus,
+        result.data?.orderReference ||
+          result.data?.purchaseId || null,
+        JSON.stringify(result),
+        reference
+      ]
+    );
+
+    console.log(
+      "XPRES DataMart delivery:",
+      reference,
+      deliveryStatus
+    );
+
+    return {
+      alreadyProcessed: false,
+      deliveryStatus,
+      datamart: result
+    };
+
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+
+    await pool.query(
+      `UPDATE payments
+       SET delivery_status = 'failed',
+           datamart_response = $1
+       WHERE reference = $2
+       AND delivery_status = 'processing'`,
+      [
+        JSON.stringify({ error: error.message }),
+        reference
+      ]
+    ).catch(console.error);
+
+    console.error("XPRES DataMart delivery error:", error);
+    throw error;
+
+  } finally {
+    client.release();
+  }
+}
 
 // Customer checks payment status
 app.get("/api/payments/verify/:reference", async (req, res) => {
