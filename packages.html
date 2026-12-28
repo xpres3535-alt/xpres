@@ -227,6 +227,26 @@ button{cursor:pointer}
 .rowline:last-child{border:0}
 .badge{background:var(--purple-light);padding:5px 8px;border-radius:15px;font-size:10px}
 a{color:#8b55e8}
+
+/* WhatsApp support button */
+.whatsapp-button{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  width:100%;
+  padding:14px;
+  margin-top:12px;
+  border-radius:10px;
+  background:#25D366;
+  color:#ffffff;
+  font-size:14px;
+  font-weight:bold;
+  text-decoration:none;
+  border:0;
+}
+.whatsapp-button svg{width:21px;height:21px;fill:currentColor;flex-shrink:0}
+
 @media(max-width:370px){
   .grid{gap:6px}
   .card{padding:8px}
@@ -301,16 +321,40 @@ a{color:#8b55e8}
 <button class="primary" onclick="showAgentForm('register')">CREATE AGENT ACCOUNT</button>
 <button class="secondary" onclick="showAgentForm('login')">AGENT SIGN IN</button>
 </div>
+
 <div class="panel" id="agentForm" style="display:none">
 <h3 id="agentFormTitle">Agent Registration</h3>
-<div class="field" id="agentNameField"><label>Full name</label><input id="agentName" placeholder="Full name"></div>
-<div class="field"><label>Phone number</label><input id="agentPhone" maxlength="10" inputmode="numeric" placeholder="0241234567"></div>
-<div class="field"><label>Password (minimum 8 characters)</label><input id="agentPassword" type="password" minlength="8"></div>
-<div class="field" id="confirmField"><label>Confirm password</label><input id="agentConfirm" type="password"></div>
+
+<div class="field" id="agentNameField">
+<label>Full name</label>
+<input id="agentName" placeholder="Full name" autocomplete="name">
+</div>
+
+<div class="field" id="agentPhoneField">
+<label>Phone number</label>
+<input id="agentPhone" maxlength="10" inputmode="numeric" placeholder="0241234567" autocomplete="tel">
+</div>
+
+<div class="field" id="agentEmailField">
+<label>Email address</label>
+<input id="agentEmail" type="email" placeholder="example@gmail.com" autocomplete="email">
+</div>
+
+<div class="field">
+<label id="agentPasswordLabel">Password (minimum 8 characters)</label>
+<input id="agentPassword" type="password" minlength="8" autocomplete="new-password">
+</div>
+
+<div class="field" id="confirmField">
+<label>Confirm password</label>
+<input id="agentConfirm" type="password" minlength="8" autocomplete="new-password">
+</div>
+
 <button class="primary" id="agentSubmit" onclick="submitAgent()">CREATE ACCOUNT</button>
-<button class="secondary" onclick="showAgentForm('login')">Already registered? Sign in</button>
+<button class="secondary" id="agentSwitch" onclick="showAgentForm('login')">Already registered? Sign in</button>
 <div id="agentMessage" class="status"></div>
 </div>
+
 <div class="panel" id="agentDashboard" style="display:none">
 <h3>My XPRES Agent Dashboard</h3>
 <div id="agentDetails"></div>
@@ -357,12 +401,23 @@ a{color:#8b55e8}
 <div class="panel">
 <h3>WhatsApp Support</h3>
 <p>+233 25 640 3135</p>
-<a class="primary" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/233256403135" target="_blank" rel="noopener">CHAT WITH XPRES</a>
+
+<a class="whatsapp-button"
+href="https://wa.me/233256403135"
+target="_blank"
+rel="noopener"
+aria-label="Chat with XPRES on WhatsApp">
+<svg viewBox="0 0 32 32" aria-hidden="true">
+<path d="M16.02 3C8.85 3 3.02 8.79 3.02 15.92c0 2.28.6 4.51 1.74 6.47L3 29l6.8-1.78a13.1 13.1 0 0 0 6.2 1.57h.01c7.17 0 13-5.8 13-12.93 0-3.45-1.35-6.7-3.8-9.13A12.94 12.94 0 0 0 16.02 3zm-.01 23.6h-.01c-1.92 0-3.8-.51-5.45-1.48l-.39-.23-4.03 1.05 1.08-3.91-.25-.4a10.7 10.7 0 0 1-1.64-5.71c0-5.9 4.83-10.7 10.72-10.7 2.85 0 5.54 1.11 7.56 3.13a10.63 10.63 0 0 1 3.14 7.56c0 5.9-4.83 10.69-10.73 10.69zm5.88-8.02c-.32-.16-1.9-.94-2.2-1.05-.3-.11-.52-.16-.74.16-.22.32-.85 1.05-1.04 1.27-.19.21-.38.24-.7.08-.32-.16-1.36-.5-2.6-1.59-.96-.85-1.6-1.9-1.79-2.22-.19-.32-.02-.49.14-.65.15-.14.32-.38.48-.57.16-.19.21-.32.32-.54.11-.21.05-.4-.03-.56-.08-.16-.74-1.78-1.02-2.44-.27-.64-.54-.55-.74-.56h-.63c-.22 0-.57.08-.87.4-.3.32-1.14 1.11-1.14 2.71 0 1.6 1.17 3.15 1.33 3.36.16.21 2.3 3.5 5.57 4.9.78.34 1.39.54 1.86.69.78.25 1.49.22 2.05.13.62-.09 1.9-.77 2.17-1.52.27-.75.27-1.4.19-1.53-.08-.13-.3-.21-.62-.37z"/>
+</svg>
+CHAT WITH XPRES
+</a>
 </div>
+
 <div class="panel">
 <h3>Email Support</h3>
 <p>Sarfoisaac21@gmail.com</p>
-<a class="primary" style="display:block;text-align:center;text-decoration:none" href="mailto:Sarfoisaac21@gmail.com?subject=XPRES%20Customer%20Support">EMAIL XPRES</a>
+<a class="primary" style="display:block;text-align:center;text-decoration:none;color:white" href="mailto:Sarfoisaac21@gmail.com?subject=XPRES%20Customer%20Support">EMAIL XPRES</a>
 </div>
 </section>
 </main>
@@ -450,31 +505,118 @@ const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Payment init
 }
 
 function showAgentForm(mode){
-agentMode=mode;$("agentForm").style.display="block";$("agentDashboard").style.display="none";
+agentMode=mode;
+$("agentForm").style.display="block";
+$("agentDashboard").style.display="none";
 $("agentFormTitle").textContent=mode==="register"?"Create Your Agent Account":"Agent Sign In";
-$("agentNameField").style.display=mode==="register"?"block":"none";$("confirmField").style.display=mode==="register"?"block":"none";
-$("agentSubmit").textContent=mode==="register"?"CREATE ACCOUNT":"SIGN IN";clearMessage("agentMessage");
+
+$("agentNameField").style.display=mode==="register"?"block":"none";
+$("agentPhoneField").style.display="block";
+$("agentEmailField").style.display=mode==="register"?"block":"none";
+$("confirmField").style.display=mode==="register"?"block":"none";
+
+$("agentPhone").placeholder=mode==="register"?"0241234567":"Phone number or email address";
+$("agentPhone").type=mode==="register"?"tel":"text";
+$("agentPassword").autocomplete=mode==="register"?"new-password":"current-password";
+$("agentPasswordLabel").textContent="Password (minimum 8 characters)";
+
+$("agentSwitch").textContent=mode==="register"?"Already registered? Sign in":"Create a new agent account";
+$("agentSwitch").onclick=()=>showAgentForm(mode==="register"?"login":"register");
+
+$("agentSubmit").textContent=mode==="register"?"CREATE ACCOUNT":"SIGN IN";
+clearMessage("agentMessage");
 }
+
 async function submitAgent(){
-const phone=$("agentPhone").value.trim(),password=$("agentPassword").value;
-if(!validPhone(phone)){message("agentMessage","Enter a valid phone number.","error");return}
-if(password.length<8){message("agentMessage","Password must contain at least 8 characters.","error");return}
+const password=$("agentPassword").value;
 let path,body;
-if(agentMode==="register"){
-if(!$("agentName").value.trim()){message("agentMessage","Enter your name.","error");return}
-if(password!==$("agentConfirm").value){message("agentMessage","Passwords do not match.","error");return}
-path="/api/agents/register";body={name:$("agentName").value.trim(),phone,password};
-}else{path="/api/agents/login";body={phone,password}}
-$("agentSubmit").disabled=true;
-try{
-const r=await fetch(API+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Request failed");
-if(agentMode==="register"){message("agentMessage","Account created and activated. Please sign in.","success");$("agentPassword").value="";$("agentConfirm").value="";setTimeout(()=>showAgentForm("login"),1200)}
-else{agentToken=d.token||null;$("agentForm").style.display="none";$("agentDashboard").style.display="block";$("agentDetails").textContent="Welcome, "+(d.agent?.name||"XPRES Agent")+" — "+(d.agent?.phone||phone)}
-}catch(e){message("agentMessage",e.message,"error")}
-finally{$("agentSubmit").disabled=false}
+
+if(password.length<8){
+message("agentMessage","Password must contain at least 8 characters.","error");
+return;
 }
-function agentLogout(){agentToken=null;$("agentDashboard").style.display="none";showAgentForm("login")}
+
+if(agentMode==="register"){
+const name=$("agentName").value.trim();
+const phone=$("agentPhone").value.trim();
+const email=$("agentEmail").value.trim().toLowerCase();
+
+if(!name){
+message("agentMessage","Enter your full name.","error");
+return;
+}
+if(!validPhone(phone)){
+message("agentMessage","Enter a valid phone number.","error");
+return;
+}
+if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+message("agentMessage","Enter a valid email address.","error");
+return;
+}
+if(password!==$("agentConfirm").value){
+message("agentMessage","Passwords do not match.","error");
+return;
+}
+
+path="/api/agents/register";
+body={name,phone,email,password};
+
+}else{
+const login=$("agentPhone").value.trim();
+if(!login){
+message("agentMessage","Enter your phone number or email address.","error");
+return;
+}
+if(login.includes("@")&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login)){
+message("agentMessage","Enter a valid email address.","error");
+return;
+}
+if(!login.includes("@")&&!validPhone(login)){
+message("agentMessage","Enter a valid phone number or email address.","error");
+return;
+}
+
+path="/api/agents/login";
+body=login.includes("@")
+?{email:login.toLowerCase(),password}
+:{phone:login,password};
+}
+
+$("agentSubmit").disabled=true;
+
+try{
+const r=await fetch(API+path,{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify(body)
+});
+const d=await r.json();
+if(!r.ok||!d.success)throw Error(d.message||"Request failed");
+
+if(agentMode==="register"){
+message("agentMessage","Account created. Please sign in.","success");
+$("agentPassword").value="";
+$("agentConfirm").value="";
+setTimeout(()=>showAgentForm("login"),1200);
+}else{
+agentToken=d.token||null;
+$("agentForm").style.display="none";
+$("agentDashboard").style.display="block";
+$("agentDetails").textContent="Welcome, "+(d.agent?.name||"XPRES Agent")+" — "+(d.agent?.phone||"");
+}
+}catch(e){
+message("agentMessage",e.message,"error");
+}finally{
+$("agentSubmit").disabled=false;
+}
+}
+
+function agentLogout(){
+agentToken=null;
+$("agentDashboard").style.display="none";
+showAgentForm("login");
+}
+
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 async function trackOrders(){
