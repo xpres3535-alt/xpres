@@ -154,6 +154,24 @@ app.post("/api/payments/initialize", async (req, res) => {
 
     const { reference, email } =
       createPaymentIdentity(phone);
+    await pool.query(
+  `INSERT INTO payments
+   (reference, phone, network, bundle, customer_type, agent_id, amount, status, metadata)
+   VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+  [
+    reference,
+    phone,
+    network,
+    bundle,
+    customerType || "direct",
+    agentId || null,
+    price,
+    "pending",
+    JSON.stringify({
+      platform: "XPRES"
+    })
+  ]
+);
 
     const paymentData = {
       email,
