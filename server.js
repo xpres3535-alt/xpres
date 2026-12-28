@@ -524,7 +524,7 @@ await pool.query(
       amount: transaction.amount / 100,
       currency: transaction.currency,
       paid_at: transaction.paid_at,
-      metadata: transaction.metadata
+      metadata: transaction.metadata,
             delivery_status: delivery.deliveryStatus,
     });
 
