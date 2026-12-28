@@ -20,6 +20,15 @@
   --purple:#4010c9;
   --purple-light:#eee8ff;
   --nav:#ffffff;
+
+  --mtn:#ffc400;
+  --mtn-dark:#171717;
+  --telecel:#d60000;
+  --at:#0067d9;
+
+  --agent:#123047;
+  --agent-accent:#0f766e;
+  --agent-soft:#e8f3f3;
 }
 @media(prefers-color-scheme:dark){
   :root{
@@ -33,6 +42,9 @@
     --purple:#a98aff;
     --purple-light:#302448;
     --nav:#19191f;
+    --agent:#183d50;
+    --agent-accent:#20a99a;
+    --agent-soft:#18332f;
   }
 }
 *{box-sizing:border-box}
@@ -54,14 +66,27 @@ header{
   z-index:5;
   border-bottom:1px solid var(--border);
 }
-.logo{font-size:25px;font-weight:900;color:#8b55e8}
-.logo small{display:block;font-size:9px;letter-spacing:2px;color:var(--muted)}
-.back{color:var(--text);text-decoration:none;font-size:13px}
+.logo{
+  font-size:25px;
+  font-weight:900;
+  color:#8b55e8;
+}
+.logo small{
+  display:block;
+  font-size:9px;
+  letter-spacing:2px;
+  color:var(--muted);
+}
+.back{
+  color:var(--text);
+  text-decoration:none;
+  font-size:13px;
+}
 .agent-top{
-  background:#4010c9;
+  background:var(--agent);
   color:white;
   border:0;
-  padding:10px 11px;
+  padding:11px 12px;
   border-radius:10px;
   font-size:11px;
   font-weight:bold;
@@ -73,8 +98,18 @@ header{
 }
 .hero h2{margin:0 0 7px;font-size:23px}
 .hero p{margin:0;font-size:13px;line-height:1.5}
-main{max-width:760px;margin:auto;padding:12px 11px 95px}
-.networks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+main{
+  max-width:760px;
+  margin:auto;
+  padding:12px 11px 95px;
+}
+
+/* NETWORKS */
+.networks{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+}
 .network{
   background:var(--card);
   color:var(--text);
@@ -84,7 +119,21 @@ main{max-width:760px;margin:auto;padding:12px 11px 95px}
   font-size:12px;
   font-weight:bold;
 }
-.network.active{border:2px solid #8050df}
+.network.active[data-network="MTN"]{
+  border:2px solid var(--mtn);
+  background:#fff8d9;
+  color:#171717;
+}
+.network.active[data-network="Telecel"]{
+  border:2px solid var(--telecel);
+  background:#fff0f0;
+  color:#171717;
+}
+.network.active[data-network="AT"]{
+  border:2px solid var(--at);
+  background:#eaf3ff;
+  color:#171717;
+}
 .brand{
   display:inline-block;
   padding:6px 12px;
@@ -93,10 +142,16 @@ main{max-width:760px;margin:auto;padding:12px 11px 95px}
   font-weight:bold;
   margin-bottom:5px;
 }
-.mtn{background:#ffc400;color:#171717}
-.telecel{background:#d60000;color:white}
-.at{background:#0067d9;color:white}
-.tools{display:grid;grid-template-columns:1fr 115px;gap:8px;margin-top:12px}
+.mtn{background:var(--mtn);color:var(--mtn-dark)}
+.telecel{background:var(--telecel);color:white}
+.at{background:var(--at);color:white}
+
+.tools{
+  display:grid;
+  grid-template-columns:1fr 115px;
+  gap:8px;
+  margin-top:12px;
+}
 input,select,textarea{
   width:100%;
   padding:12px;
@@ -106,7 +161,12 @@ input,select,textarea{
   color:var(--text);
   font-size:14px;
 }
-.chips{display:flex;gap:7px;overflow:auto;padding:11px 0}
+.chips{
+  display:flex;
+  gap:7px;
+  overflow:auto;
+  padding:11px 0;
+}
 .chip{
   border:0;
   border-radius:25px;
@@ -116,33 +176,76 @@ input,select,textarea{
   font-size:11px;
   white-space:nowrap;
 }
-.chip.active{background:#4010c9;color:white}
-.heading{display:flex;justify-content:space-between;align-items:center;margin:9px 1px}
+.chip.active{
+  background:var(--purple);
+  color:white;
+}
+.heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:9px 1px;
+}
 .heading strong{font-size:14px}
 .heading small{font-size:11px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+
+/* PACKAGE CARDS */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+}
 .card{
   background:var(--card);
   border:1px solid var(--border);
+  border-top:4px solid var(--network-color,var(--purple));
   border-radius:12px;
   padding:10px;
   min-width:0;
 }
-.cardtop,.cardbottom{display:flex;justify-content:space-between;align-items:center;gap:5px}
-.card .brand{font-size:11px;padding:5px 8px;margin:0}
-.instant{font-size:9px;color:#249b51}
-.card h2{font-size:24px;margin:12px 0 3px}
-.card p{font-size:11px;color:var(--muted);margin:0 0 10px}
-.price{font-size:13px;font-weight:bold;white-space:nowrap}
+.cardtop,.cardbottom{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:5px;
+}
+.card .brand{
+  font-size:11px;
+  padding:5px 8px;
+  margin:0;
+}
+.instant{
+  font-size:9px;
+  color:#249b51;
+}
+.card h2{
+  font-size:24px;
+  margin:12px 0 3px;
+}
+.card p{
+  font-size:11px;
+  color:var(--muted);
+  margin:0 0 10px;
+}
+.price{
+  font-size:13px;
+  font-weight:bold;
+  white-space:nowrap;
+}
 .buy{
   border:0;
   border-radius:7px;
-  background:#4010c9;
-  color:white;
-  padding:8px 9px;
+  background:var(--network-color,var(--purple));
+  color:var(--network-text,#fff);
+  padding:9px 11px;
   font-size:10px;
-  font-weight:bold;
+  font-weight:900;
+  transition:transform .15s,filter .15s;
 }
+.buy:active{transform:scale(.94)}
+.buy:hover{filter:brightness(.92)}
+
+/* GENERAL PAGES */
 .page{display:none}
 .page.active{display:block}
 .panel{
@@ -153,9 +256,17 @@ input,select,textarea{
   margin-bottom:11px;
 }
 .panel h3{margin-top:0}
-.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.muted{
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
 .field{margin:12px 0}
-.field label{display:block;font-size:12px;margin-bottom:6px}
+.field label{
+  display:block;
+  font-size:12px;
+  margin-bottom:6px;
+}
 .primary,.secondary{
   width:100%;
   padding:13px;
@@ -164,9 +275,79 @@ input,select,textarea{
   margin-top:9px;
   font-weight:bold;
 }
-.primary{background:#4010c9;color:white}
-.secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.primary{background:var(--purple);color:white}
+.secondary{
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+}
 button{cursor:pointer}
+
+/* PROFESSIONAL AGENT DESIGN */
+#agent>h2{
+  color:var(--agent);
+  font-size:24px;
+}
+#agent .agent-intro{
+  background:linear-gradient(135deg,#123047,#18556a);
+  color:white;
+  border:0;
+  padding:20px;
+}
+#agent .agent-intro h3{
+  font-size:21px;
+  margin:0 0 10px;
+}
+#agent .agent-intro p{
+  color:#e0f0f3;
+  line-height:1.6;
+}
+.agent-label{
+  display:inline-block;
+  background:#ffffff20;
+  color:white;
+  padding:6px 10px;
+  border-radius:20px;
+  font-size:10px;
+  margin-bottom:10px;
+}
+.agent-action{
+  background:var(--agent);
+  color:white;
+}
+.agent-action:hover{background:var(--agent-accent)}
+.agent-secondary{
+  background:var(--agent-soft);
+  color:var(--agent);
+  border:1px solid #a9c9c5;
+}
+#agentForm{
+  border-top:4px solid var(--agent-accent);
+}
+#agentForm h3,#agentDashboard h3{
+  color:var(--agent);
+}
+#agentSubmit{
+  background:var(--agent);
+  color:white;
+}
+#agentSubmit:hover{background:var(--agent-accent)}
+#agentSwitch{
+  background:var(--agent-soft);
+  color:var(--agent);
+  border:1px solid #a9c9c5;
+}
+#agentDashboard{
+  border-top:4px solid var(--agent-accent);
+}
+.agent-details{
+  background:var(--agent-soft);
+  border-radius:10px;
+  padding:12px;
+  line-height:1.8;
+}
+
+/* BOTTOM NAVIGATION */
 .bottom{
   position:fixed;
   bottom:0;
@@ -186,8 +367,14 @@ button{cursor:pointer}
   font-size:10px;
   min-width:0;
 }
-.bottom span{display:block;font-size:19px;margin-bottom:3px}
-.bottom button.active{color:#8b55e8}
+.bottom span{
+  display:block;
+  font-size:19px;
+  margin-bottom:3px;
+}
+.bottom button.active{color:var(--purple)}
+
+/* PURCHASE MODAL */
 .modal-bg{
   display:none;
   position:fixed;
@@ -218,17 +405,55 @@ button{cursor:pointer}
   border-radius:50%;
   padding:8px;
 }
-.status{display:none;padding:11px;margin-top:10px;border-radius:9px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.status.success{display:block;background:#d9f7e1;color:#145b29}
-.status.error{display:block;background:#ffe1e1;color:#8b1717}
-.status.info{display:block;background:var(--purple-light);color:var(--text)}
-.result{background:var(--surface);border:1px solid var(--border);padding:11px;border-radius:10px;margin-top:10px}
-.rowline{display:flex;justify-content:space-between;gap:9px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
+.status{
+  display:none;
+  padding:11px;
+  margin-top:10px;
+  border-radius:9px;
+  font-size:12px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.status.success{
+  display:block;
+  background:#d9f7e1;
+  color:#145b29;
+}
+.status.error{
+  display:block;
+  background:#ffe1e1;
+  color:#8b1717;
+}
+.status.info{
+  display:block;
+  background:var(--purple-light);
+  color:var(--text);
+}
+.result{
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:11px;
+  border-radius:10px;
+  margin-top:10px;
+}
+.rowline{
+  display:flex;
+  justify-content:space-between;
+  gap:9px;
+  padding:8px 0;
+  border-bottom:1px solid var(--border);
+  font-size:12px;
+}
 .rowline:last-child{border:0}
-.badge{background:var(--purple-light);padding:5px 8px;border-radius:15px;font-size:10px}
-a{color:#8b55e8}
+.badge{
+  background:var(--purple-light);
+  padding:5px 8px;
+  border-radius:15px;
+  font-size:10px;
+}
+a{color:var(--purple)}
 
-/* WhatsApp support button */
+/* WHATSAPP */
 .whatsapp-button{
   display:flex;
   align-items:center;
@@ -245,7 +470,12 @@ a{color:#8b55e8}
   text-decoration:none;
   border:0;
 }
-.whatsapp-button svg{width:21px;height:21px;fill:currentColor;flex-shrink:0}
+.whatsapp-button svg{
+  width:21px;
+  height:21px;
+  fill:currentColor;
+  flex-shrink:0;
+}
 
 @media(max-width:370px){
   .grid{gap:6px}
@@ -263,7 +493,7 @@ a{color:#8b55e8}
 <header>
 <a class="back" href="index.html">← Back</a>
 <div class="logo">XPRES<small>DATA BUNDLE PLATFORM</small></div>
-<button class="agent-top" onclick="showPage('agent')">♙ Become an Agent</button>
+<button class="agent-top" onclick="openAgent('register')">♙ Become an Agent</button>
 </header>
 
 <section class="hero">
@@ -273,11 +503,19 @@ a{color:#8b55e8}
 
 <main>
 
+<!-- BUY -->
 <section class="page active" id="buy">
+
 <div class="networks">
-<button class="network active" data-network="MTN"><span class="brand mtn">MTN</span><br>MTN</button>
-<button class="network" data-network="Telecel"><span class="brand telecel">T</span><br>TELECEL</button>
-<button class="network" data-network="AT"><span class="brand at">AT</span><br>AIRTELTIGO</button>
+<button class="network active" data-network="MTN">
+<span class="brand mtn">MTN</span><br>MTN
+</button>
+<button class="network" data-network="Telecel">
+<span class="brand telecel">T</span><br>TELECEL
+</button>
+<button class="network" data-network="AT">
+<span class="brand at">AT</span><br>AIRTELTIGO
+</button>
 </div>
 
 <div class="tools">
@@ -310,20 +548,28 @@ a{color:#8b55e8}
 <strong id="heading">MTN BUNDLES</strong>
 <small id="count"></small>
 </div>
+
 <div class="grid" id="grid"></div>
 </section>
 
+<!-- AGENT -->
 <section class="page" id="agent">
-<h2>Grow With XPRES</h2>
-<div class="panel">
-<h3>Become an XPRES Agent</h3>
-<p class="muted">Create your account and start your data bundle business.</p>
-<button class="primary" onclick="showAgentForm('register')">CREATE AGENT ACCOUNT</button>
-<button class="secondary" onclick="showAgentForm('login')">AGENT SIGN IN</button>
+<h2>XPRES Agent Centre</h2>
+
+<div class="panel agent-intro">
+<span class="agent-label">XPRES BUSINESS PARTNER</span>
+<h3>Grow Your Business With XPRES</h3>
+<p>Create your agent account and start building your own data bundle business.</p>
+<button class="primary agent-action" onclick="showAgentForm('register')">
+CREATE AGENT ACCOUNT
+</button>
+<button class="primary agent-secondary" onclick="showAgentForm('login')">
+AGENT SIGN IN
+</button>
 </div>
 
 <div class="panel" id="agentForm" style="display:none">
-<h3 id="agentFormTitle">Agent Registration</h3>
+<h3 id="agentFormTitle">Create Your Agent Account</h3>
 
 <div class="field" id="agentNameField">
 <label>Full name</label>
@@ -350,35 +596,62 @@ a{color:#8b55e8}
 <input id="agentConfirm" type="password" minlength="8" autocomplete="new-password">
 </div>
 
-<button class="primary" id="agentSubmit" onclick="submitAgent()">CREATE ACCOUNT</button>
-<button class="secondary" id="agentSwitch" onclick="showAgentForm('login')">Already registered? Sign in</button>
+<button class="primary" id="agentSubmit" onclick="submitAgent()">
+CREATE ACCOUNT
+</button>
+
+<button class="secondary" id="agentSwitch" onclick="showAgentForm('login')">
+Already registered? Sign in
+</button>
+
 <div id="agentMessage" class="status"></div>
 </div>
 
 <div class="panel" id="agentDashboard" style="display:none">
 <h3>My XPRES Agent Dashboard</h3>
-<div id="agentDetails"></div>
+<div id="agentDetails" class="agent-details"></div>
 <button class="secondary" onclick="agentLogout()">SIGN OUT</button>
 </div>
 </section>
 
+<!-- TRACK -->
 <section class="page" id="track">
 <h2>Track Your Order</h2>
 <div class="panel">
 <p class="muted">Enter your purchase phone number to check your order status.</p>
-<div class="field"><label>Phone number</label><input id="trackPhone" maxlength="10" inputmode="numeric" placeholder="0241234567"></div>
+<div class="field">
+<label>Phone number</label>
+<input id="trackPhone" maxlength="10" inputmode="numeric" placeholder="0241234567">
+</div>
 <button class="primary" onclick="trackOrders()">SEARCH ORDERS</button>
 <div id="trackMessage" class="status"></div>
 <div id="trackResults"></div>
 </div>
 </section>
 
+<!-- BULK -->
 <section class="page" id="bulk">
 <h2>Bulk Data Orders</h2>
 <div class="panel">
-<div class="field"><label>Network</label><select id="bulkNetwork"><option value="MTN">MTN</option><option value="Telecel">Telecel</option><option value="AT">AirtelTigo</option></select></div>
-<div class="field"><label>Bundle size</label><select id="bulkBundle"></select></div>
-<div class="field"><label>Recipient phone numbers (one per line)</label><textarea id="bulkNumbers" rows="6" placeholder="0241234567&#10;0551234567"></textarea></div>
+<div class="field">
+<label>Network</label>
+<select id="bulkNetwork">
+<option value="MTN">MTN</option>
+<option value="Telecel">Telecel</option>
+<option value="AT">AirtelTigo</option>
+</select>
+</div>
+
+<div class="field">
+<label>Bundle size</label>
+<select id="bulkBundle"></select>
+</div>
+
+<div class="field">
+<label>Recipient phone numbers (one per line)</label>
+<textarea id="bulkNumbers" rows="6" placeholder="0241234567&#10;0551234567"></textarea>
+</div>
+
 <button class="primary" onclick="previewBulk()">VALIDATE NUMBERS</button>
 <div id="bulkMessage" class="status"></div>
 <div id="bulkPreview"></div>
@@ -386,18 +659,24 @@ a{color:#8b55e8}
 </div>
 </section>
 
+<!-- HISTORY -->
 <section class="page" id="history">
 <h2>Purchase History</h2>
 <div class="panel">
-<div class="field"><label>Phone number</label><input id="historyPhone" maxlength="10" inputmode="numeric" placeholder="0241234567"></div>
+<div class="field">
+<label>Phone number</label>
+<input id="historyPhone" maxlength="10" inputmode="numeric" placeholder="0241234567">
+</div>
 <button class="primary" onclick="loadHistory()">VIEW HISTORY</button>
 <div id="historyMessage" class="status"></div>
 <div id="historyResults"></div>
 </div>
 </section>
 
+<!-- HELP -->
 <section class="page" id="help">
 <h2>XPRES Customer Support</h2>
+
 <div class="panel">
 <h3>WhatsApp Support</h3>
 <p>+233 25 640 3135</p>
@@ -407,6 +686,7 @@ href="https://wa.me/233256403135"
 target="_blank"
 rel="noopener"
 aria-label="Chat with XPRES on WhatsApp">
+
 <svg viewBox="0 0 32 32" aria-hidden="true">
 <path d="M16.02 3C8.85 3 3.02 8.79 3.02 15.92c0 2.28.6 4.51 1.74 6.47L3 29l6.8-1.78a13.1 13.1 0 0 0 6.2 1.57h.01c7.17 0 13-5.8 13-12.93 0-3.45-1.35-6.7-3.8-9.13A12.94 12.94 0 0 0 16.02 3zm-.01 23.6h-.01c-1.92 0-3.8-.51-5.45-1.48l-.39-.23-4.03 1.05 1.08-3.91-.25-.4a10.7 10.7 0 0 1-1.64-5.71c0-5.9 4.83-10.7 10.72-10.7 2.85 0 5.54 1.11 7.56 3.13a10.63 10.63 0 0 1 3.14 7.56c0 5.9-4.83 10.69-10.73 10.69zm5.88-8.02c-.32-.16-1.9-.94-2.2-1.05-.3-.11-.52-.16-.74.16-.22.32-.85 1.05-1.04 1.27-.19.21-.38.24-.7.08-.32-.16-1.36-.5-2.6-1.59-.96-.85-1.6-1.9-1.79-2.22-.19-.32-.02-.49.14-.65.15-.14.32-.38.48-.57.16-.19.21-.32.32-.54.11-.21.05-.4-.03-.56-.08-.16-.74-1.78-1.02-2.44-.27-.64-.54-.55-.74-.56h-.63c-.22 0-.57.08-.87.4-.3.32-1.14 1.11-1.14 2.71 0 1.6 1.17 3.15 1.33 3.36.16.21 2.3 3.5 5.57 4.9.78.34 1.39.54 1.86.69.78.25 1.49.22 2.05.13.62-.09 1.9-.77 2.17-1.52.27-.75.27-1.4.19-1.53-.08-.13-.3-.21-.62-.37z"/>
 </svg>
@@ -417,9 +697,13 @@ CHAT WITH XPRES
 <div class="panel">
 <h3>Email Support</h3>
 <p>Sarfoisaac21@gmail.com</p>
-<a class="primary" style="display:block;text-align:center;text-decoration:none;color:white" href="mailto:Sarfoisaac21@gmail.com?subject=XPRES%20Customer%20Support">EMAIL XPRES</a>
+<a class="primary" style="display:block;text-align:center;text-decoration:none;color:white"
+href="mailto:Sarfoisaac21@gmail.com?subject=XPRES%20Customer%20Support">
+EMAIL XPRES
+</a>
 </div>
 </section>
+
 </main>
 
 <nav class="bottom">
@@ -431,12 +715,18 @@ CHAT WITH XPRES
 <button data-page="help"><span>🎧</span>Help</button>
 </nav>
 
+<!-- PURCHASE MODAL -->
 <div class="modal-bg" id="purchaseModal">
 <div class="modal">
 <button class="close" onclick="closePurchase()">✕</button>
 <h2>Complete Your Purchase</h2>
 <div class="result" id="selectedBundle"></div>
-<div class="field"><label>Recipient phone number</label><input id="purchasePhone" maxlength="10" inputmode="numeric" placeholder="0241234567"></div>
+
+<div class="field">
+<label>Recipient phone number</label>
+<input id="purchasePhone" maxlength="10" inputmode="numeric" placeholder="0241234567">
+</div>
+
 <button class="primary" onclick="verifyPurchaseNumber()">VERIFY NUMBER</button>
 <div id="purchaseMessage" class="status"></div>
 <button class="primary" id="payButton" disabled onclick="startPayment()">CONTINUE TO PAYMENT</button>
@@ -445,86 +735,263 @@ CHAT WITH XPRES
 
 <script>
 const API="https://xpres-jw62.onrender.com";
+
 const prices={
 MTN:[[1,5.30],[2,10.50],[3,15],[4,19.30],[5,24.50],[6,26.80],[8,36.80],[10,44.80],[15,63.50],[20,83.80],[25,99.50],[30,121.50],[40,163.50],[50,203.50]],
 Telecel:[[10,40],[15,69],[20,80],[25,110]],
 AT:[[1,5.30],[2,10.50],[3,15],[4,19.30],[5,24.50],[6,26.80],[8,36.80],[10,44.80],[15,63.50],[20,83.80],[25,99.50],[30,121.50],[40,163.50],[50,203.50]]
 };
-let network="MTN",size="all",chosen=null,numberVerified=false,agentMode="register",agentToken=null,bulkValid=[];
+
+let network="MTN";
+let size="all";
+let chosen=null;
+let numberVerified=false;
+let agentMode="register";
+let agentToken=null;
+let bulkValid=[];
+
 const $=id=>document.getElementById(id);
 const networkName=n=>n==="AT"?"AirtelTigo":n;
 const validPhone=n=>/^0[235][0-9]{8}$/.test(n);
-function message(id,t,type="info"){$(id).className="status "+type;$(id).textContent=t}
-function clearMessage(id){$(id).className="status";$(id).textContent=""}
 
+function message(id,t,type="info"){
+$(id).className="status "+type;
+$(id).textContent=t;
+}
+function clearMessage(id){
+$(id).className="status";
+$(id).textContent="";
+}
+
+/* PAGE NAVIGATION */
 function showPage(page){
-document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===page));
-document.querySelectorAll(".bottom button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-const titles={buy:["Choose Your Data Bundle","Affordable data bundles from your preferred network."],agent:["XPRES Agent Centre","Start your data bundle business."],track:["Track Your Order","Check your order status."],bulk:["Bulk Data Orders","Prepare multiple data orders."],history:["Purchase History","View your XPRES transactions."],help:["XPRES Support","We are here to help you."]};
-$("heroTitle").textContent=titles[page][0];$("heroText").textContent=titles[page][1];
+document.querySelectorAll(".page").forEach(p=>
+p.classList.toggle("active",p.id===page)
+);
+document.querySelectorAll(".bottom button").forEach(b=>
+b.classList.toggle("active",b.dataset.page===page)
+);
+
+const titles={
+buy:["Choose Your Data Bundle","Affordable data bundles from your preferred network."],
+agent:["XPRES Agent Centre","Build your data bundle business with XPRES."],
+track:["Track Your Order","Check your order status."],
+bulk:["Bulk Data Orders","Prepare multiple data orders."],
+history:["Purchase History","View your XPRES transactions."],
+help:["XPRES Support","We are here to help you."]
+};
+
+$("heroTitle").textContent=titles[page][0];
+$("heroText").textContent=titles[page][1];
 window.scrollTo({top:0,behavior:"smooth"});
 }
-document.querySelector(".bottom").addEventListener("click",e=>{const b=e.target.closest("[data-page]");if(b)showPage(b.dataset.page)});
 
-function render(){
-const term=$("search").value.toLowerCase(),filter=$("filter").value;
-const list=prices[network].filter(([gb])=>(gb+"GB "+networkName(network)).toLowerCase().includes(term)&&(size==="all"||gb===Number(size))&&(filter==="all"||(filter==="small"&&gb<=10)||(filter==="medium"&&gb>=11&&gb<=20)||(filter==="large"&&gb>=25)));
-$("heading").textContent=networkName(network).toUpperCase()+" BUNDLES";$("count").textContent=list.length+" packages";
-const cls=network==="MTN"?"mtn":network==="Telecel"?"telecel":"at";
-$("grid").innerHTML=list.map(([gb,p])=>`<article class="card"><div class="cardtop"><span class="brand ${cls}">${network==="Telecel"?"T":network==="AT"?"AT":"MTN"}</span><span class="instant">✓ AVAILABLE</span></div><h2>${gb}GB</h2><p>${networkName(network)} Data Bundle</p><div class="cardbottom"><span class="price">GH₵ ${p.toFixed(2)}</span><button class="buy" data-gb="${gb}" data-price="${p}">BUY</button></div></article>`).join("")||"<p>No bundles found.</p>";
+function openAgent(mode){
+showPage("agent");
+showAgentForm(mode);
 }
-document.querySelector(".networks").addEventListener("click",e=>{const b=e.target.closest("[data-network]");if(!b)return;network=b.dataset.network;document.querySelectorAll(".network").forEach(x=>x.classList.toggle("active",x===b));render()});
-$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-size]");if(!b)return;size=b.dataset.size;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("active",x===b));render()});
-$("search").addEventListener("input",render);$("filter").addEventListener("change",render);
 
+document.querySelector(".bottom").addEventListener("click",e=>{
+const b=e.target.closest("[data-page]");
+if(b)showPage(b.dataset.page);
+});
+
+/* PACKAGE RENDERING */
+function render(){
+const term=$("search").value.toLowerCase();
+const filter=$("filter").value;
+
+const list=prices[network].filter(([gb])=>
+(gb+"GB "+networkName(network)).toLowerCase().includes(term)&&
+(size==="all"||gb===Number(size))&&
+(filter==="all"||
+(filter==="small"&&gb<=10)||
+(filter==="medium"&&gb>=11&&gb<=20)||
+(filter==="large"&&gb>=25))
+);
+
+$("heading").textContent=networkName(network).toUpperCase()+" BUNDLES";
+$("count").textContent=list.length+" packages";
+
+const cls=network==="MTN"?"mtn":network==="Telecel"?"telecel":"at";
+
+const color=network==="MTN"?"#ffc400":
+network==="Telecel"?"#d60000":"#0067d9";
+
+const textColor=network==="MTN"?"#171717":"#ffffff";
+
+$("grid").innerHTML=list.map(([gb,p])=>`
+<article class="card" style="--network-color:${color};--network-text:${textColor}">
+<div class="cardtop">
+<span class="brand ${cls}">
+${network==="Telecel"?"T":network==="AT"?"AT":"MTN"}
+</span>
+<span class="instant">✓ AVAILABLE</span>
+</div>
+<h2>${gb}GB</h2>
+<p>${networkName(network)} Data Bundle</p>
+<div class="cardbottom">
+<span class="price">GH₵ ${p.toFixed(2)}</span>
+<button class="buy" data-gb="${gb}" data-price="${p}">BUY</button>
+</div>
+</article>
+`).join("")||"<p>No bundles found.</p>";
+}
+
+document.querySelector(".networks").addEventListener("click",e=>{
+const b=e.target.closest("[data-network]");
+if(!b)return;
+network=b.dataset.network;
+document.querySelectorAll(".network").forEach(x=>
+x.classList.toggle("active",x===b)
+);
+render();
+});
+
+$("chips").addEventListener("click",e=>{
+const b=e.target.closest("[data-size]");
+if(!b)return;
+size=b.dataset.size;
+document.querySelectorAll(".chip").forEach(x=>
+x.classList.toggle("active",x===b)
+);
+render();
+});
+
+$("search").addEventListener("input",render);
+$("filter").addEventListener("change",render);
+
+/* PURCHASE */
 $("grid").addEventListener("click",e=>{
-const b=e.target.closest("[data-gb]");if(!b)return;
-chosen={network,gb:Number(b.dataset.gb),price:Number(b.dataset.price)};
-numberVerified=false;$("purchasePhone").value="";$("payButton").disabled=true;clearMessage("purchaseMessage");
-$("selectedBundle").textContent=networkName(network)+" "+chosen.gb+"GB — GH₵ "+chosen.price.toFixed(2);
+const b=e.target.closest("[data-gb]");
+if(!b)return;
+
+chosen={
+network,
+gb:Number(b.dataset.gb),
+price:Number(b.dataset.price)
+};
+
+numberVerified=false;
+$("purchasePhone").value="";
+$("payButton").disabled=true;
+$("payButton").textContent="CONTINUE TO PAYMENT";
+clearMessage("purchaseMessage");
+
+$("selectedBundle").textContent=
+networkName(network)+" "+chosen.gb+"GB — GH₵ "+chosen.price.toFixed(2);
+
 $("purchaseModal").classList.add("show");
 });
-function closePurchase(){$("purchaseModal").classList.remove("show")}
-async function verifyPurchaseNumber(){
-const phone=$("purchasePhone").value.trim();
-if(!validPhone(phone)){message("purchaseMessage","Enter a valid Ghanaian phone number.","error");return}
-try{
-const r=await fetch(API+"/api/datamart/verify-number",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phoneNumber:phone,network:network==="MTN"?"YELLO":network==="Telecel"?"TELECEL":"AT_PREMIUM"})});
-const d=await r.json();if(!r.ok||d.success===false)throw Error(d.message||"Verification failed");
-numberVerified=true;$("payButton").disabled=false;message("purchaseMessage","Verification completed. You can continue.","success");
-}catch(e){message("purchaseMessage",e.message,"error")}
-}
-$("purchasePhone").addEventListener("input",()=>{numberVerified=false;$("payButton").disabled=true;clearMessage("purchaseMessage")});
-async function startPayment(){
-if(!chosen||!numberVerified)return;
-$("payButton").disabled=true;$("payButton").textContent="CONNECTING...";
-try{
-const r=await fetch(API+"/api/payments/initialize",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:$("purchasePhone").value.trim(),network:networkName(chosen.network),bundle:chosen.gb+"GB",customerType:"direct"})});
-const d=await r.json();if(!r.ok||!d.success)throw Error(d.message||"Payment initialization failed");location.href=d.authorization_url;
-}catch(e){message("purchaseMessage",e.message,"error");$("payButton").disabled=false;$("payButton").textContent="CONTINUE TO PAYMENT"}
+
+function closePurchase(){
+$("purchaseModal").classList.remove("show");
 }
 
+async function verifyPurchaseNumber(){
+const phone=$("purchasePhone").value.trim();
+
+if(!validPhone(phone)){
+message("purchaseMessage","Enter a valid Ghanaian phone number.","error");
+return;
+}
+
+try{
+const r=await fetch(API+"/api/datamart/verify-number",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+phoneNumber:phone,
+network:network==="MTN"?"YELLO":network==="Telecel"?"TELECEL":"AT_PREMIUM"
+})
+});
+
+const d=await r.json();
+if(!r.ok||d.success===false)throw Error(d.message||"Verification failed");
+
+numberVerified=true;
+$("payButton").disabled=false;
+message("purchaseMessage","Verification completed. You can continue.","success");
+
+}catch(e){
+message("purchaseMessage",e.message,"error");
+}
+}
+
+$("purchasePhone").addEventListener("input",()=>{
+numberVerified=false;
+$("payButton").disabled=true;
+clearMessage("purchaseMessage");
+});
+
+async function startPayment(){
+if(!chosen||!numberVerified)return;
+
+$("payButton").disabled=true;
+$("payButton").textContent="CONNECTING...";
+
+try{
+const r=await fetch(API+"/api/payments/initialize",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+phone:$("purchasePhone").value.trim(),
+network:networkName(chosen.network),
+bundle:chosen.gb+"GB",
+customerType:"direct"
+})
+});
+
+const d=await r.json();
+if(!r.ok||!d.success)throw Error(d.message||"Payment initialization failed");
+
+location.href=d.authorization_url;
+
+}catch(e){
+message("purchaseMessage",e.message,"error");
+$("payButton").disabled=false;
+$("payButton").textContent="CONTINUE TO PAYMENT";
+}
+}
+
+/* AGENT REGISTRATION AND LOGIN */
 function showAgentForm(mode){
 agentMode=mode;
+
 $("agentForm").style.display="block";
 $("agentDashboard").style.display="none";
-$("agentFormTitle").textContent=mode==="register"?"Create Your Agent Account":"Agent Sign In";
+
+$("agentFormTitle").textContent=
+mode==="register"?"Create Your Agent Account":"Agent Sign In";
 
 $("agentNameField").style.display=mode==="register"?"block":"none";
 $("agentPhoneField").style.display="block";
 $("agentEmailField").style.display=mode==="register"?"block":"none";
 $("confirmField").style.display=mode==="register"?"block":"none";
 
-$("agentPhone").placeholder=mode==="register"?"0241234567":"Phone number or email address";
+$("agentPhone").placeholder=
+mode==="register"?"0241234567":"Phone number or email address";
+
 $("agentPhone").type=mode==="register"?"tel":"text";
-$("agentPassword").autocomplete=mode==="register"?"new-password":"current-password";
+$("agentPassword").autocomplete=
+mode==="register"?"new-password":"current-password";
+
 $("agentPasswordLabel").textContent="Password (minimum 8 characters)";
 
-$("agentSwitch").textContent=mode==="register"?"Already registered? Sign in":"Create a new agent account";
-$("agentSwitch").onclick=()=>showAgentForm(mode==="register"?"login":"register");
+$("agentSwitch").textContent=
+mode==="register"?"Already registered? Sign in":"Create a new agent account";
 
-$("agentSubmit").textContent=mode==="register"?"CREATE ACCOUNT":"SIGN IN";
+$("agentSwitch").onclick=()=>
+showAgentForm(mode==="register"?"login":"register");
+
+$("agentSubmit").textContent=
+mode==="register"?"CREATE ACCOUNT":"SIGN IN";
+
 clearMessage("agentMessage");
+}
+
+function validEmail(email){
+return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 async function submitAgent(){
@@ -549,7 +1016,7 @@ if(!validPhone(phone)){
 message("agentMessage","Enter a valid phone number.","error");
 return;
 }
-if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+if(!validEmail(email)){
 message("agentMessage","Enter a valid email address.","error");
 return;
 }
@@ -563,14 +1030,17 @@ body={name,phone,email,password};
 
 }else{
 const login=$("agentPhone").value.trim();
+
 if(!login){
 message("agentMessage","Enter your phone number or email address.","error");
 return;
 }
-if(login.includes("@")&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login)){
+
+if(login.includes("@")&&!validEmail(login)){
 message("agentMessage","Enter a valid email address.","error");
 return;
 }
+
 if(!login.includes("@")&&!validPhone(login)){
 message("agentMessage","Enter a valid phone number or email address.","error");
 return;
@@ -590,6 +1060,7 @@ method:"POST",
 headers:{"Content-Type":"application/json"},
 body:JSON.stringify(body)
 });
+
 const d=await r.json();
 if(!r.ok||!d.success)throw Error(d.message||"Request failed");
 
@@ -600,10 +1071,15 @@ $("agentConfirm").value="";
 setTimeout(()=>showAgentForm("login"),1200);
 }else{
 agentToken=d.token||null;
+
 $("agentForm").style.display="none";
 $("agentDashboard").style.display="block";
-$("agentDetails").textContent="Welcome, "+(d.agent?.name||"XPRES Agent")+" — "+(d.agent?.phone||"");
+
+$("agentDetails").textContent=
+"Welcome, "+(d.agent?.name||"XPRES Agent")+
+" — "+(d.agent?.phone||login);
 }
+
 }catch(e){
 message("agentMessage",e.message,"error");
 }finally{
@@ -617,46 +1093,141 @@ $("agentDashboard").style.display="none";
 showAgentForm("login");
 }
 
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+/* SAFE DISPLAY */
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
+}[c]));
+}
 
+/* ORDER TRACKING */
 async function trackOrders(){
-const phone=$("trackPhone").value.trim();$("trackResults").innerHTML="";
-if(!validPhone(phone)){message("trackMessage","Enter a valid phone number.","error");return}
+const phone=$("trackPhone").value.trim();
+$("trackResults").innerHTML="";
+
+if(!validPhone(phone)){
+message("trackMessage","Enter a valid phone number.","error");
+return;
+}
+
 message("trackMessage","Searching XPRES orders...");
+
 try{
-const r=await fetch(API+"/api/orders/track?phone="+encodeURIComponent(phone));const d=await r.json();
+const r=await fetch(API+"/api/orders/track?phone="+encodeURIComponent(phone));
+const d=await r.json();
+
 if(!r.ok||!d.success)throw Error(d.message||"Could not retrieve orders");
-if(!(d.orders||[]).length){message("trackMessage","No orders found.","info");return}
-clearMessage("trackMessage");$("trackResults").innerHTML=d.orders.map(orderCard).join("");
-}catch(e){message("trackMessage",e.message,"error")}
+
+if(!(d.orders||[]).length){
+message("trackMessage","No orders found.","info");
+return;
 }
+
+clearMessage("trackMessage");
+$("trackResults").innerHTML=d.orders.map(orderCard).join("");
+
+}catch(e){
+message("trackMessage",e.message,"error");
+}
+}
+
 function orderCard(o){
-return `<div class="result"><div class="rowline"><b>XPRES Reference</b><span>${escapeHTML(o.reference||"—")}</span></div><div class="rowline"><b>Bundle</b><span>${escapeHTML(o.network||"")} ${escapeHTML(o.bundle||"")}</span></div><div class="rowline"><b>Payment</b><span>${escapeHTML(o.payment_status||"Unknown")}</span></div><div class="rowline"><b>Delivery</b><span class="badge">${escapeHTML(o.delivery_status||"Unknown")}</span></div><div class="rowline"><b>Delivered at</b><span>${escapeHTML(o.delivered_at||"Not delivered yet")}</span></div></div>`;
+return `
+<div class="result">
+<div class="rowline"><b>XPRES Reference</b><span>${escapeHTML(o.reference||"—")}</span></div>
+<div class="rowline"><b>Bundle</b><span>${escapeHTML(o.network||"")} ${escapeHTML(o.bundle||"")}</span></div>
+<div class="rowline"><b>Payment</b><span>${escapeHTML(o.payment_status||"Unknown")}</span></div>
+<div class="rowline"><b>Delivery</b><span class="badge">${escapeHTML(o.delivery_status||"Unknown")}</span></div>
+<div class="rowline"><b>Delivered at</b><span>${escapeHTML(o.delivered_at||"Not delivered yet")}</span></div>
+</div>`;
 }
-function updateBulkBundles(){const n=$("bulkNetwork").value;$("bulkBundle").innerHTML=prices[n].map(([gb,p])=>`<option value="${gb}">${gb}GB — GH₵ ${p.toFixed(2)}</option>`).join("")}
+
+/* BULK VALIDATION */
+function updateBulkBundles(){
+const n=$("bulkNetwork").value;
+$("bulkBundle").innerHTML=prices[n].map(([gb,p])=>
+`<option value="${gb}">${gb}GB — GH₵ ${p.toFixed(2)}</option>`
+).join("");
+}
+
 $("bulkNetwork").addEventListener("change",updateBulkBundles);
+
 function previewBulk(){
-const lines=$("bulkNumbers").value.split(/\n|,|;/).map(x=>x.trim()).filter(Boolean),unique=[...new Set(lines)],invalid=unique.filter(x=>!validPhone(x));
-bulkValid=unique.filter(validPhone);$("bulkSubmit").disabled=true;
-$("bulkPreview").innerHTML=`<div class="result"><p>Entered: ${lines.length}</p><p>Valid unique: ${bulkValid.length}</p><p>Invalid: ${invalid.length}</p>${invalid.length?invalid.map(escapeHTML).join(", "):""}</div>`;
-message("bulkMessage",bulkValid.length?"Numbers validated. Bulk submission requires backend activation.":"No valid numbers found.",bulkValid.length?"info":"error");
-}
-async function submitBulk(){message("bulkMessage","Bulk ordering endpoint is not yet enabled.","error")}
+const lines=$("bulkNumbers").value
+.split(/\n|,|;/)
+.map(x=>x.trim())
+.filter(Boolean);
 
+const unique=[...new Set(lines)];
+const invalid=unique.filter(x=>!validPhone(x));
+
+bulkValid=unique.filter(validPhone);
+$("bulkSubmit").disabled=true;
+
+$("bulkPreview").innerHTML=`
+<div class="result">
+<p>Entered: ${lines.length}</p>
+<p>Valid unique: ${bulkValid.length}</p>
+<p>Invalid: ${invalid.length}</p>
+${invalid.length?invalid.map(escapeHTML).join(", "):""}
+</div>`;
+
+message(
+"bulkMessage",
+bulkValid.length
+?"Numbers validated. Bulk submission requires backend activation."
+:"No valid numbers found.",
+bulkValid.length?"info":"error"
+);
+}
+
+async function submitBulk(){
+message("bulkMessage","Bulk ordering endpoint is not yet enabled.","error");
+}
+
+/* PURCHASE HISTORY */
 async function loadHistory(){
-const phone=$("historyPhone").value.trim();$("historyResults").innerHTML="";
-if(!validPhone(phone)){message("historyMessage","Enter a valid phone number.","error");return}
-message("historyMessage","Loading XPRES history...");
-try{
-const r=await fetch(API+"/api/orders/history?phone="+encodeURIComponent(phone));const d=await r.json();
-if(!r.ok||!d.success)throw Error(d.message||"Could not load history");
-if(!(d.orders||[]).length){message("historyMessage","No purchase history found.","info");return}
-clearMessage("historyMessage");$("historyResults").innerHTML=d.orders.map(orderCard).join("");
-}catch(e){message("historyMessage",e.message,"error")}
+const phone=$("historyPhone").value.trim();
+$("historyResults").innerHTML="";
+
+if(!validPhone(phone)){
+message("historyMessage","Enter a valid phone number.","error");
+return;
 }
 
+message("historyMessage","Loading XPRES history...");
+
+try{
+const r=await fetch(API+"/api/orders/history?phone="+encodeURIComponent(phone));
+const d=await r.json();
+
+if(!r.ok||!d.success)throw Error(d.message||"Could not load history");
+
+if(!(d.orders||[]).length){
+message("historyMessage","No purchase history found.","info");
+return;
+}
+
+clearMessage("historyMessage");
+$("historyResults").innerHTML=d.orders.map(orderCard).join("");
+
+}catch(e){
+message("historyMessage",e.message,"error");
+}
+}
+
+/* STARTUP */
 updateBulkBundles();
 render();
+
+/* OPEN AGENT FORM FROM HOMEPAGE LINKS */
+const params=new URLSearchParams(location.search);
+if(params.get("agent")==="register")openAgent("register");
+if(params.get("agent")==="login")openAgent("login");
 </script>
 </body>
 </html>
