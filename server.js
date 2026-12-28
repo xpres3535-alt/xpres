@@ -274,7 +274,19 @@ app.get("/api/payments/verify/:reference", async (req, res) => {
         status: transaction.status
       });
     }
-
+await pool.query(
+  `UPDATE payments
+   SET status = $1,
+       paid_at = $2,
+       metadata = $3
+   WHERE reference = $4`,
+  [
+    "success",
+    transaction.paid_at,
+    JSON.stringify(transaction.metadata || {}),
+    reference
+  ]
+);
     return res.json({
       success: true,
       paid: true,
