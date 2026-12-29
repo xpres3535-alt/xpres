@@ -863,7 +863,7 @@ function showDashboard() {
 
 async function openDashboard() {
   try {
-    const profile = await api("/agents/me");
+    const profile = await api("/api/agents/me");
     agentData = profile.agent || profile.data?.agent || profile.data || profile;
 
     showDashboard();
