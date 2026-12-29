@@ -313,6 +313,84 @@ td input{
 </head>
 
 <body>
+  <style>
+.auth-wrapper{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:var(--bg);
+}
+.auth-card{
+  width:100%;
+  max-width:430px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:25px;
+  box-shadow:var(--shadow);
+}
+.auth-card h1{color:#9b62ef;margin-top:0}
+.auth-card input{
+  width:100%;
+  padding:13px;
+  margin:7px 0 13px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--surface2);
+  color:var(--text);
+}
+.auth-card button{
+  width:100%;
+  padding:13px;
+  border:0;
+  border-radius:9px;
+  background:#7138df;
+  color:white;
+  font-weight:bold;
+  margin-top:8px;
+}
+.auth-card .switch{
+  background:transparent;
+  color:#9b62ef;
+}
+.auth-message{font-size:13px;color:var(--red)}
+</style>
+
+<div class="auth-wrapper" id="authScreen">
+ <div class="auth-card">
+  <h1>XPRES Agent</h1>
+  <p id="authHeading">Sign in to your agent account</p>
+
+  <div id="registerFields" style="display:none">
+   <label>Full name</label>
+   <input id="regName" placeholder="Enter your full name">
+
+   <label>Phone number</label>
+   <input id="regPhone" placeholder="0241234567">
+
+   <label>Email address</label>
+   <input id="regEmail" type="email" placeholder="Enter your email">
+  </div>
+
+  <label>Email or phone number</label>
+  <input id="authLogin" placeholder="Email or phone number">
+
+  <label>Password</label>
+  <input id="authPassword" type="password" placeholder="Enter password">
+
+  <div id="confirmPasswordField" style="display:none">
+   <label>Confirm password</label>
+   <input id="regConfirm" type="password" placeholder="Confirm password">
+  </div>
+
+  <button id="authSubmit" onclick="submitAgentAuth()">Sign In</button>
+  <button class="switch" id="authSwitch" onclick="toggleAgentAuth()">Create Agent Account</button>
+
+  <p class="auth-message" id="authMessage"></p>
+ </div>
+</div>
 <div class="app">
 
 <header class="topbar">
