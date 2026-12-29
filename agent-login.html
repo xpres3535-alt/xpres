@@ -226,7 +226,7 @@ loginForm.addEventListener("submit", async function(e) {
     }
 
     // Save the agent authentication token.
-    localStorage.setItem("xpres_agent_token", data.token);
+  window.location.replace("agent-dashboard.html");
 
     // Save agent information.
     localStorage.setItem(
