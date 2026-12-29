@@ -718,7 +718,7 @@ target="_blank" rel="noopener" aria-label="Join XPRES WhatsApp Group">
 </div>
 </div>
 <div id="purchaseMessage" class="status"></div>
-<button class="primary payment-button" id="payButton" disabled onclick="startPayment()">CONTINUE TO PAYMENT</button>
+<button class="primary payment-button" id="payButton" onclick="startPayment()">CONTINUE TO PAYMENT</button>
 </div>
 </div>
 
@@ -853,7 +853,7 @@ numberVerified=false;
 
 $("selectedBundle").textContent=networkName(network)+" "+gb+"GB — GH₵ "+price.toFixed(2);
 $("purchasePhone").value="";
-$("payButton").disabled=true;
+$("payButton").disabled=false;
 $("payButton").textContent="CONTINUE TO PAYMENT";
 $("verifyPurchaseButton").disabled=false;
 $("verifyPurchaseButton").textContent="VERIFY";
@@ -925,15 +925,16 @@ clearMessage("purchaseMessage");
 });
 
 async function startPayment(){
-if(!chosen||!numberVerified)return;
+if(!chosen)return;
 
 const phone=normalizeGhanaPhone($("purchasePhone").value);
-if(!validPhone(phone)||chosen.phone!==phone){
-numberVerified=false;
-$("payButton").disabled=true;
-message("purchaseMessage","Please verify this phone number again.","error");
+
+if(!validPhone(phone)){
+message("purchaseMessage","Enter a valid Ghanaian phone number.","error");
 return;
 }
+
+chosen.phone=phone;
 
 $("payButton").disabled=true;
 $("payButton").textContent="CONNECTING...";
