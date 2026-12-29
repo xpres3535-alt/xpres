@@ -617,9 +617,815 @@ console.log("XPRES payment saved:", reference);
   }
 );
 
-// Start server after database setup
+
+// ======================================================
+// XPRES AGENT BACKEND
+// ======================================================
+
+const AGENT_PUBLIC_PRICES = {
+  MTN: {
+    "1GB": 5.30, "2GB": 10.50, "3GB": 15.00,
+    "4GB": 19.30, "5GB": 24.50, "6GB": 26.80,
+    "8GB": 36.80, "10GB": 44.80, "15GB": 63.50,
+    "20GB": 83.80, "25GB": 99.50, "30GB": 121.50,
+    "40GB": 163.50, "50GB": 203.50
+  },
+  AIRTELTIGO: {
+    "1GB": 5.30, "2GB": 10.50, "3GB": 15.00,
+    "4GB": 19.30, "5GB": 24.50, "6GB": 26.80,
+    "8GB": 36.80, "10GB": 44.80, "15GB": 63.50,
+    "20GB": 83.80, "25GB": 99.50, "30GB": 121.50,
+    "40GB": 163.50, "50GB": 203.50
+  },
+  TELECEL: {
+    "10GB": 40, "15GB": 69, "20GB": 80, "25GB": 110
+  }
+};
+
+function agentBasePrice(network, bundle) {
+  const publicPrice =
+    AGENT_PUBLIC_PRICES[String(network).toUpperCase()]?.[
+      String(bundle).toUpperCase()
+    ];
+
+  if (publicPrice === undefined) return null;
+
+  return Math.round((publicPrice - 4) * 100) / 100;
+}
+
+function agentSlug(value) {
+  return String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50);
+}
+
+function hashAgentPassword(password, salt) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (error, key) => {
+      if (error) return reject(error);
+      resolve(key.toString("hex"));
+    });
+  });
+}
+
+async function createAgentToken(agent) {
+  const secret = process.env.AGENT_TOKEN_SECRET;
+
+  if (!secret) {
+    throw new Error("AGENT_TOKEN_SECRET is not configured");
+  }
+
+  const payload = Buffer.from(JSON.stringify({
+    id: agent.id,
+    phone: agent.phone,
+    exp: Date.now() + (7 * 24 * 60 * 60 * 1000)
+  })).toString("base64url");
+
+  const signature = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("base64url");
+
+  return `${payload}.${signature}`;
+}
+
+async function verifyAgentToken(token) {
+  const secret = process.env.AGENT_TOKEN_SECRET;
+
+  if (!secret || !token || !token.includes(".")) return null;
+
+  const [payload, suppliedSignature] = token.split(".");
+  const expectedSignature = crypto
+    .createHmac("sha256", secret)
+    .update(payload)
+    .digest("base64url");
+
+  const a = Buffer.from(suppliedSignature || "");
+  const b = Buffer.from(expectedSignature);
+
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return null;
+  }
+
+  try {
+    const data = JSON.parse(
+      Buffer.from(payload, "base64url").toString()
+    );
+
+    if (!data.exp || data.exp < Date.now()) return null;
+
+    const result = await pool.query(
+      `SELECT id, full_name, phone, email, status
+       FROM agents WHERE id = $1`,
+      [data.id]
+    );
+
+    if (!result.rows.length || result.rows[0].status !== "active") {
+      return null;
+    }
+
+    return result.rows[0];
+  } catch {
+    return null;
+  }
+}
+
+async function agentAuth(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ")
+      ? header.slice(7)
+      : "";
+
+    const agent = await verifyAgentToken(token);
+
+    if (!agent) {
+      return res.status(401).json({
+        success: false,
+        message: "Please sign in again"
+      });
+    }
+
+    req.agent = agent;
+    next();
+  } catch (error) {
+    console.error("Agent authentication error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Authentication error"
+    });
+  }
+}
+
+async function setupAgentDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS agents (
+      id BIGSERIAL PRIMARY KEY,
+      full_name VARCHAR(120) NOT NULL,
+      phone VARCHAR(20) UNIQUE NOT NULL,
+      email VARCHAR(160) UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      password_salt TEXT NOT NULL,
+      status VARCHAR(20) DEFAULT 'active',
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS agent_stores (
+      agent_id BIGINT PRIMARY KEY REFERENCES agents(id) ON DELETE CASCADE,
+      business_name VARCHAR(120) NOT NULL,
+      agent_name VARCHAR(120) NOT NULL,
+      support_phone VARCHAR(20) DEFAULT '',
+      description TEXT DEFAULT '',
+      whatsapp_link TEXT DEFAULT '',
+      announcement TEXT DEFAULT '',
+      logo_url TEXT DEFAULT '',
+      accent_color VARCHAR(30) DEFAULT '#2563eb',
+      slug VARCHAR(80) UNIQUE NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS agent_store_aliases (
+      id BIGSERIAL PRIMARY KEY,
+      agent_id BIGINT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+      slug VARCHAR(80) UNIQUE NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS agent_prices (
+      id BIGSERIAL PRIMARY KEY,
+      agent_id BIGINT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+      network VARCHAR(30) NOT NULL,
+      bundle VARCHAR(20) NOT NULL,
+      base_price NUMERIC(12,2) NOT NULL,
+      selling_price NUMERIC(12,2) NOT NULL,
+      UNIQUE(agent_id, network, bundle)
+    );
+
+    CREATE TABLE IF NOT EXISTS agent_withdrawals (
+      id BIGSERIAL PRIMARY KEY,
+      agent_id BIGINT NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+      amount NUMERIC(12,2) NOT NULL,
+      momo_phone VARCHAR(20) NOT NULL,
+      momo_name VARCHAR(120) NOT NULL,
+      momo_network VARCHAR(30) NOT NULL,
+      status VARCHAR(20) DEFAULT 'pending',
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      paid_at TIMESTAMPTZ
+    );
+
+    ALTER TABLE payments
+      ADD COLUMN IF NOT EXISTS base_amount NUMERIC(12,2),
+      ADD COLUMN IF NOT EXISTS agent_profit NUMERIC(12,2);
+  `);
+
+  console.log("XPRES agent database tables are ready");
+}
+
+// AGENT REGISTRATION
+app.post("/api/agents/register", async (req, res) => {
+  try {
+    const { fullName, phone, email, password } = req.body;
+
+    const name = String(fullName || "").trim();
+    const mobile = String(phone || "").trim();
+    const mail = String(email || "").trim().toLowerCase();
+
+    if (!name || name.length < 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter your full name"
+      });
+    }
+
+    if (!validPhone(mobile)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid Ghana phone number"
+      });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid email address"
+      });
+    }
+
+    if (typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least 8 characters"
+      });
+    }
+
+    const salt = crypto.randomBytes(16).toString("hex");
+    const passwordHash = await hashAgentPassword(password, salt);
+
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const inserted = await client.query(
+        `INSERT INTO agents
+         (full_name, phone, email, password_hash, password_salt)
+         VALUES ($1,$2,$3,$4,$5)
+         RETURNING id, full_name, phone, email`,
+        [name, mobile, mail, passwordHash, salt]
+      );
+
+      const agent = inserted.rows[0];
+      const slug = `${agentSlug(name)}-${agent.id}`;
+
+      await client.query(
+        `INSERT INTO agent_stores
+         (agent_id, business_name, agent_name, support_phone, slug)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [agent.id, name, name, mobile, slug]
+      );
+
+      for (const [network, bundles] of Object.entries(AGENT_PUBLIC_PRICES)) {
+        for (const [bundle] of Object.entries(bundles)) {
+          const base = agentBasePrice(network, bundle);
+
+          await client.query(
+            `INSERT INTO agent_prices
+             (agent_id, network, bundle, base_price, selling_price)
+             VALUES ($1,$2,$3,$4,$4)`,
+            [agent.id, network, bundle, base]
+          );
+        }
+      }
+
+      await client.query("COMMIT");
+
+      return res.status(201).json({
+        success: true,
+        message: "Account created. You can now sign in.",
+        agent: {
+          id: agent.id,
+          fullName: agent.full_name,
+          phone: agent.phone,
+          email: agent.email
+        }
+      });
+    } catch (error) {
+      await client.query("ROLLBACK");
+
+      if (error.code === "23505") {
+        return res.status(409).json({
+          success: false,
+          message: "This phone number or email is already registered"
+        });
+      }
+
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error("Agent registration error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not create your account"
+    });
+  }
+});
+
+// AGENT LOGIN
+app.post("/api/agents/login", async (req, res) => {
+  try {
+    const login = String(req.body.login || "").trim().toLowerCase();
+    const password = req.body.password;
+
+    if (!login || typeof password !== "string") {
+      return res.status(400).json({
+        success: false,
+        message: "Enter your phone/email and password"
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT * FROM agents
+       WHERE LOWER(email) = $1 OR phone = $2
+       LIMIT 1`,
+      [login, login]
+    );
+
+    if (!result.rows.length) {
+      return res.status(401).json({
+        success: false,
+        message: "Incorrect login details"
+      });
+    }
+
+    const agent = result.rows[0];
+
+    if (agent.status !== "active") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is not active"
+      });
+    }
+
+    const submittedHash = await hashAgentPassword(
+      password,
+      agent.password_salt
+    );
+
+    const a = Buffer.from(submittedHash, "hex");
+    const b = Buffer.from(agent.password_hash, "hex");
+
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({
+        success: false,
+        message: "Incorrect login details"
+      });
+    }
+
+    const token = await createAgentToken(agent);
+
+    res.json({
+      success: true,
+      token,
+      agent: {
+        id: agent.id,
+        fullName: agent.full_name,
+        phone: agent.phone,
+        email: agent.email
+      }
+    });
+  } catch (error) {
+    console.error("Agent login error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not sign in"
+    });
+  }
+});
+
+// GET AGENT PROFILE AND STORE
+app.get("/api/agents/me", agentAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT a.id, a.full_name, a.phone, a.email,
+              s.business_name, s.agent_name, s.support_phone,
+              s.description, s.whatsapp_link, s.announcement,
+              s.logo_url, s.accent_color, s.slug
+       FROM agents a
+       JOIN agent_stores s ON s.agent_id = a.id
+       WHERE a.id = $1`,
+      [req.agent.id]
+    );
+
+    res.json({ success: true, agent: result.rows[0] });
+  } catch (error) {
+    console.error("Agent profile error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not load account"
+    });
+  }
+});
+
+// UPDATE STORE SETTINGS
+app.put("/api/agents/store", agentAuth, async (req, res) => {
+  try {
+    const {
+      businessName, agentName, supportPhone, description,
+      whatsappLink, announcement, logoUrl, accentColor
+    } = req.body;
+
+    if (!String(businessName || "").trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Business name is required"
+      });
+    }
+
+    if (supportPhone && !validPhone(String(supportPhone))) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid support phone number"
+      });
+    }
+
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      const current = await client.query(
+        "SELECT slug FROM agent_stores WHERE agent_id = $1 FOR UPDATE",
+        [req.agent.id]
+      );
+
+      const oldSlug = current.rows[0].slug;
+      const newSlug = `${agentSlug(businessName)}-${req.agent.id}`;
+
+      await client.query(
+        `UPDATE agent_stores
+         SET business_name=$1, agent_name=$2, support_phone=$3,
+             description=$4, whatsapp_link=$5, announcement=$6,
+             logo_url=$7, accent_color=$8, slug=$9,
+             updated_at=NOW()
+         WHERE agent_id=$10`,
+        [
+          String(businessName).trim(),
+          String(agentName || businessName).trim(),
+          String(supportPhone || ""),
+          String(description || ""),
+          String(whatsappLink || ""),
+          String(announcement || ""),
+          String(logoUrl || ""),
+          String(accentColor || "#2563eb"),
+          newSlug,
+          req.agent.id
+        ]
+      );
+
+      if (oldSlug !== newSlug) {
+        await client.query(
+          `INSERT INTO agent_store_aliases (agent_id, slug)
+           VALUES ($1,$2) ON CONFLICT (slug) DO NOTHING`,
+          [req.agent.id, oldSlug]
+        );
+      }
+
+      await client.query("COMMIT");
+
+      res.json({
+        success: true,
+        message: "Store settings saved",
+        slug: newSlug
+      });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error("Store update error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not save store settings"
+    });
+  }
+});
+
+// GET AGENT PRICES
+app.get("/api/agents/prices", agentAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT network, bundle, base_price, selling_price
+       FROM agent_prices
+       WHERE agent_id = $1
+       ORDER BY network, bundle`,
+      [req.agent.id]
+    );
+
+    res.json({ success: true, prices: result.rows });
+  } catch (error) {
+    console.error("Agent prices error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not load prices"
+    });
+  }
+});
+
+// UPDATE ONE AGENT PRICE
+app.put("/api/agents/prices", agentAuth, async (req, res) => {
+  try {
+    const network = String(req.body.network || "").toUpperCase();
+    const bundle = String(req.body.bundle || "").toUpperCase();
+    const sellingPrice = Number(req.body.sellingPrice);
+    const basePrice = agentBasePrice(network, bundle);
+
+    if (
+      basePrice === null ||
+      !Number.isFinite(sellingPrice) ||
+      sellingPrice < basePrice
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Selling price cannot be below the agent base price"
+      });
+    }
+
+    await pool.query(
+      `UPDATE agent_prices
+       SET selling_price = $1
+       WHERE agent_id = $2 AND network = $3 AND bundle = $4`,
+      [sellingPrice, req.agent.id, network, bundle]
+    );
+
+    res.json({
+      success: true,
+      message: "Price updated",
+      basePrice,
+      sellingPrice
+    });
+  } catch (error) {
+    console.error("Agent price update error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not update price"
+    });
+  }
+});
+
+// AGENT ORDERS
+app.get("/api/agents/orders", agentAuth, async (req, res) => {
+  try {
+    const search = String(req.query.search || "").trim();
+
+    const result = await pool.query(
+      `SELECT reference, phone, network, bundle, amount,
+              status, delivery_status, created_at, paid_at
+       FROM payments
+       WHERE agent_id = $1
+       AND (
+         $2 = '' OR reference ILIKE '%' || $2 || '%'
+         OR phone ILIKE '%' || $2 || '%'
+         OR bundle ILIKE '%' || $2 || '%'
+       )
+       ORDER BY created_at DESC
+       LIMIT 200`,
+      [String(req.agent.id), search]
+    );
+
+    res.json({ success: true, orders: result.rows });
+  } catch (error) {
+    console.error("Agent orders error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not load orders"
+    });
+  }
+});
+
+// AGENT DASHBOARD SUMMARY
+app.get("/api/agents/dashboard", agentAuth, async (req, res) => {
+  try {
+    const stats = await pool.query(
+      `SELECT
+         COUNT(*) FILTER (WHERE status = 'success') AS total_orders,
+         COALESCE(SUM(amount) FILTER (WHERE status = 'success'), 0) AS total_sales,
+         COALESCE(SUM(agent_profit) FILTER (WHERE status = 'success'), 0) AS total_profit
+       FROM payments
+       WHERE agent_id = $1`,
+      [String(req.agent.id)]
+    );
+
+    const recent = await pool.query(
+      `SELECT reference, phone, network, bundle, amount,
+              status, delivery_status, created_at
+       FROM payments
+       WHERE agent_id = $1
+       ORDER BY created_at DESC
+       LIMIT 5`,
+      [String(req.agent.id)]
+    );
+
+    const todayProfit = await pool.query(
+      `SELECT COALESCE(SUM(agent_profit),0) AS amount
+       FROM payments
+       WHERE agent_id = $1
+       AND status = 'success'
+       AND paid_at >= date_trunc('day', NOW() AT TIME ZONE 'Africa/Accra')
+                        AT TIME ZONE 'Africa/Accra'`,
+      [String(req.agent.id)]
+    );
+
+    const available = await pool.query(
+      `SELECT COALESCE(SUM(p.agent_profit),0) AS amount
+       FROM payments p
+       WHERE p.agent_id = $1
+       AND p.status = 'success'
+       AND p.paid_at <
+         date_trunc('day', NOW() AT TIME ZONE 'Africa/Accra')
+         AT TIME ZONE 'Africa/Accra'
+       AND NOT EXISTS (
+         SELECT 1 FROM agent_withdrawals w
+         WHERE w.agent_id = p.agent_id
+         AND w.status IN ('pending','paid')
+         AND w.created_at >= p.paid_at
+       )`,
+      [String(req.agent.id)]
+    );
+
+    res.json({
+      success: true,
+      stats: stats.rows[0],
+      todayProfit: todayProfit.rows[0].amount,
+      availableWithdrawal: available.rows[0].amount,
+      recentOrders: recent.rows
+    });
+  } catch (error) {
+    console.error("Agent dashboard error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not load dashboard"
+    });
+  }
+});
+
+// REQUEST WITHDRAWAL
+app.post("/api/agents/withdrawals", agentAuth, async (req, res) => {
+  try {
+    const amount = Number(req.body.amount);
+    const momoPhone = String(req.body.momoPhone || "").trim();
+    const momoName = String(req.body.momoName || "").trim();
+    const momoNetwork = String(req.body.momoNetwork || "").trim();
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid withdrawal amount"
+      });
+    }
+
+    if (!validPhone(momoPhone) || !momoName || !momoNetwork) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter valid mobile money details"
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT COALESCE(SUM(agent_profit),0) AS amount
+       FROM payments
+       WHERE agent_id = $1
+       AND status = 'success'
+       AND paid_at <
+         date_trunc('day', NOW() AT TIME ZONE 'Africa/Accra')
+         AT TIME ZONE 'Africa/Accra'`,
+      [String(req.agent.id)]
+    );
+
+    const pending = await pool.query(
+      `SELECT COALESCE(SUM(amount),0) AS amount
+       FROM agent_withdrawals
+       WHERE agent_id = $1 AND status IN ('pending','paid')`,
+      [req.agent.id]
+    );
+
+    const available =
+      Number(result.rows[0].amount) -
+      Number(pending.rows[0].amount);
+
+    if (amount > available) {
+      return res.status(400).json({
+        success: false,
+        message: "Withdrawal amount exceeds your available balance",
+        available: Math.max(0, available)
+      });
+    }
+
+    const inserted = await pool.query(
+      `INSERT INTO agent_withdrawals
+       (agent_id, amount, momo_phone, momo_name, momo_network)
+       VALUES ($1,$2,$3,$4,$5)
+       RETURNING *`,
+      [req.agent.id, amount, momoPhone, momoName, momoNetwork]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Withdrawal request submitted",
+      withdrawal: inserted.rows[0]
+    });
+  } catch (error) {
+    console.error("Agent withdrawal error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not submit withdrawal request"
+    });
+  }
+});
+
+// LIST AGENT WITHDRAWALS
+app.get("/api/agents/withdrawals", agentAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, amount, momo_phone, momo_name, momo_network,
+              status, created_at, paid_at
+       FROM agent_withdrawals
+       WHERE agent_id = $1
+       ORDER BY created_at DESC`,
+      [req.agent.id]
+    );
+
+    res.json({ success: true, withdrawals: result.rows });
+  } catch (error) {
+    console.error("Withdrawal history error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not load withdrawal history"
+    });
+  }
+});
+
+// PUBLIC STORE LOOKUP BY CURRENT OR OLD SLUG
+app.get("/api/stores/:slug", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT s.business_name, s.agent_name, s.support_phone,
+              s.description, s.whatsapp_link, s.announcement,
+              s.logo_url, s.accent_color, s.slug, s.agent_id
+       FROM agent_stores s
+       WHERE s.slug = $1
+       OR s.agent_id = (
+         SELECT agent_id FROM agent_store_aliases WHERE slug = $1
+       )
+       LIMIT 1`,
+      [req.params.slug]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Store not found"
+      });
+    }
+
+    const store = result.rows[0];
+
+    const prices = await pool.query(
+      `SELECT network, bundle, selling_price
+       FROM agent_prices
+       WHERE agent_id = $1
+       ORDER BY network, bundle`,
+      [store.agent_id]
+    );
+
+    delete store.agent_id;
+
+    res.json({
+      success: true,
+      store,
+      prices: prices.rows
+    });
+  } catch (error) {
+    console.error("Public store lookup error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Could not load store"
+    });
+  }
+});
+
+
+// Start server after database and agent setup
 setupDatabase()
-  .then(() => {
+  .then(async () => {
+    await setupAgentDatabase();
+
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`XPRES API running on port ${PORT}`);
     });
@@ -628,3 +1434,4 @@ setupDatabase()
     console.error("Database setup failed:", error);
     process.exit(1);
   });
+
