@@ -1,0 +1,917 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#17121f">
+<title>XPRES Agent Dashboard</title>
+
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f5f6fa;
+  --surface:#ffffff;
+  --surface2:#f0f1f6;
+  --text:#20212b;
+  --muted:#777987;
+  --border:#e1e2e9;
+  --purple:#5925d8;
+  --purple2:#8b5cf6;
+  --green:#159b62;
+  --red:#d94355;
+  --blue:#2585c7;
+  --orange:#dc8b25;
+  --shadow:0 8px 28px rgba(0,0,0,.07);
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --bg:#111116;
+  --surface:#1c1c24;
+  --surface2:#252530;
+  --text:#f5f3fa;
+  --muted:#a6a5b1;
+  --border:#373642;
+  --shadow:0 8px 28px rgba(0,0,0,.25);
+ }
+}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,Helvetica,sans-serif;
+ background:var(--bg);
+ color:var(--text);
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh}
+.topbar{
+ position:sticky;
+ top:0;
+ z-index:20;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ padding:13px 18px;
+ background:var(--surface);
+ border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+ width:42px;height:42px;border-radius:13px;
+ background:linear-gradient(135deg,#a855f7,#4c1dce);
+ display:grid;place-items:center;
+ color:white;font-size:25px;font-weight:900;
+}
+.brand-name{font-size:22px;font-weight:900;color:#9b62ef}
+.brand-sub{
+ font-size:9px;letter-spacing:3px;
+ color:var(--muted);font-weight:bold;
+ margin-top:3px;
+}
+.top-actions{display:flex;align-items:center;gap:9px}
+.icon-btn{
+ border:1px solid var(--border);
+ background:var(--surface2);
+ color:var(--text);
+ border-radius:12px;
+ padding:10px 12px;
+}
+.profile{
+ width:38px;height:38px;border-radius:50%;
+ display:grid;place-items:center;
+ background:#6b35d8;color:white;font-weight:bold;
+}
+.layout{display:flex;min-height:calc(100vh - 69px)}
+.sidebar{
+ width:245px;flex-shrink:0;
+ background:var(--surface);
+ border-right:1px solid var(--border);
+ padding:20px 13px;
+}
+.side-label{
+ font-size:10px;letter-spacing:2px;
+ color:var(--muted);font-weight:bold;
+ padding:8px 12px 13px;
+}
+.nav-btn{
+ display:flex;align-items:center;gap:13px;
+ width:100%;padding:13px 14px;
+ margin-bottom:7px;border:0;border-radius:12px;
+ background:transparent;color:var(--muted);
+ text-align:left;font-weight:700;
+}
+.nav-btn .nav-icon{width:22px;font-size:19px;text-align:center}
+.nav-btn.active{
+ background:rgba(111,58,221,.14);
+ color:#a77af7;
+}
+.nav-btn:hover{background:var(--surface2)}
+.sidebar-bottom{
+ margin-top:30px;padding:15px 12px;
+ border-top:1px solid var(--border);
+ color:var(--muted);font-size:12px;line-height:1.6;
+}
+.main{flex:1;min-width:0;padding:25px}
+.page{display:none;max-width:1200px;margin:auto}
+.page.active{display:block}
+.page-heading{
+ display:flex;align-items:flex-start;
+ justify-content:space-between;gap:15px;
+ margin-bottom:23px;
+}
+.page-heading h1{font-size:27px;margin:0 0 8px}
+.page-heading p{color:var(--muted);margin:0;line-height:1.5}
+.eyebrow{
+ font-size:11px;letter-spacing:2px;
+ font-weight:bold;color:var(--purple2);
+ margin-bottom:8px;
+}
+.welcome{
+ padding:25px;border-radius:20px;
+ background:linear-gradient(120deg,#35118e,#6d32df,#8a45d4);
+ color:white;margin-bottom:20px;
+}
+.welcome h1{font-size:25px;margin:0 0 8px}
+.welcome p{margin:0;color:#e6dafa}
+.welcome small{display:block;margin-top:14px;color:#e6dafa}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat{
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:16px;padding:17px;
+ box-shadow:var(--shadow);
+ min-width:0;
+}
+.stat-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.stat-icon{
+ width:38px;height:38px;border-radius:12px;
+ display:grid;place-items:center;font-size:18px;
+}
+.stat h3{font-size:12px;color:var(--muted);margin:15px 0 8px}
+.stat strong{font-size:24px;display:block;overflow-wrap:anywhere}
+.stat small{display:block;color:var(--muted);margin-top:7px;font-size:11px}
+.purple-bg{background:#eee6ff;color:#7138d5}
+.green-bg{background:#e1f7eb;color:#14864e}
+.blue-bg{background:#e2f1ff;color:#2379b8}
+.orange-bg{background:#fff0d9;color:#b66b12}
+.red-bg{background:#ffe6e9;color:#c43e51}
+.teal-bg{background:#dff7f5;color:#168b84}
+.pink-bg{background:#ffe8f4;color:#bd4385}
+.gold-bg{background:#fff5d6;color:#a8780a}
+.section-card{
+ background:var(--surface);
+ border:1px solid var(--border);
+ border-radius:17px;padding:19px;
+ margin-top:18px;
+}
+.section-title{
+ display:flex;justify-content:space-between;
+ align-items:center;gap:10px;margin-bottom:15px;
+}
+.section-title h2{font-size:17px;margin:0}
+.section-title span{font-size:12px;color:var(--muted)}
+.network-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.network{
+ border:1px solid var(--border);
+ border-radius:14px;padding:17px 12px;
+ background:var(--surface2);text-align:center;
+ color:var(--text);font-weight:bold;
+}
+.network b{display:block;font-size:17px;margin-bottom:7px}
+.network small{color:var(--muted)}
+.network.mtn{border-bottom:4px solid #eab308}
+.network.telecel{border-bottom:4px solid #dc3545}
+.network.at{border-bottom:4px solid #2879d8}
+.network:hover{transform:translateY(-2px)}
+.btn{
+ border:0;border-radius:11px;padding:12px 17px;
+ font-weight:bold;color:white;background:var(--purple);
+}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-green{background:#159b62}
+.btn-blue{background:#247bb7}
+.btn-orange{background:#c77a18}
+.btn-red{background:#d94355}
+.btn-light{
+ color:var(--text);background:var(--surface2);
+ border:1px solid var(--border);
+}
+.btn-small{padding:8px 12px;font-size:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+.field label{font-size:13px;font-weight:bold;color:var(--muted)}
+.field input,.field textarea,.field select{
+ width:100%;padding:13px 14px;
+ background:var(--surface2);color:var(--text);
+ border:1px solid var(--border);border-radius:11px;
+ outline:none;
+}
+.field input:focus,.field textarea:focus{
+ border-color:var(--purple2);
+}
+.field textarea{min-height:95px;resize:vertical}
+.hint{font-size:11px;color:var(--muted);line-height:1.5}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:540px}
+th,td{
+ padding:13px 11px;text-align:left;
+ border-bottom:1px solid var(--border);font-size:13px;
+}
+th{color:var(--muted);font-size:11px;text-transform:uppercase}
+td input{
+ width:105px;padding:9px;
+ border:1px solid var(--border);
+ border-radius:8px;background:var(--surface2);
+ color:var(--text);
+}
+.status{
+ display:inline-block;padding:5px 9px;
+ border-radius:20px;font-size:11px;font-weight:bold;
+ background:var(--surface2);color:var(--muted);
+}
+.status.paid,.status.delivered{background:#dff7e9;color:#12834c}
+.status.pending,.status.processing{background:#fff0d9;color:#a96912}
+.status.hold{background:#e9e3ff;color:#7044c5}
+.status.failed{background:#ffe3e7;color:#c33d51}
+.empty{
+ text-align:center;padding:30px 15px;color:var(--muted);
+}
+.empty-icon{font-size:32px;margin-bottom:9px}
+.search-row{display:flex;gap:10px;margin-bottom:15px}
+.search-row input{
+ flex:1;min-width:0;padding:12px 14px;
+ border:1px solid var(--border);border-radius:11px;
+ background:var(--surface2);color:var(--text);
+}
+.balance-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.balance{
+ padding:20px;border-radius:15px;
+ background:var(--surface);border:1px solid var(--border);
+}
+.balance h3{font-size:12px;color:var(--muted);margin:0 0 12px}
+.balance strong{font-size:23px}
+.balance.next{border-top:4px solid #8b5cf6}
+.balance.available{border-top:4px solid #159b62}
+.balance.pending{border-top:4px solid #dc8b25}
+.mobile-nav{display:none}
+.notice{
+ padding:13px 15px;border-radius:12px;
+ background:rgba(111,58,221,.10);
+ color:var(--text);font-size:12px;line-height:1.6;
+ border:1px solid rgba(111,58,221,.22);
+}
+.colour-options{display:flex;gap:10px;flex-wrap:wrap}
+.colour-dot{
+ width:34px;height:34px;border-radius:50%;
+ border:3px solid var(--surface);
+ outline:1px solid var(--border);
+}
+@media(max-width:900px){
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sidebar{width:210px}
+ .main{padding:18px}
+}
+@media(max-width:650px){
+ .sidebar{display:none}
+ .main{padding:15px 13px 95px}
+ .topbar{padding:11px 13px}
+ .brand-name{font-size:20px}
+ .brand-sub{font-size:8px;letter-spacing:2px}
+ .page-heading h1{font-size:23px}
+ .grid{gap:9px}
+ .stat{padding:13px}
+ .stat strong{font-size:20px}
+ .stat h3{font-size:11px}
+ .network-grid{gap:7px}
+ .network{padding:13px 5px;font-size:12px}
+ .network b{font-size:15px}
+ .form-grid{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+ .balance-grid{grid-template-columns:1fr}
+ .search-row{flex-direction:column}
+ .mobile-nav{
+  display:grid;grid-template-columns:repeat(6,1fr);
+  position:fixed;bottom:0;left:0;right:0;z-index:30;
+  background:var(--surface);
+  border-top:1px solid var(--border);
+  padding:7px 2px calc(7px + env(safe-area-inset-bottom));
+ }
+ .mobile-nav button{
+  border:0;background:none;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;
+  gap:4px;font-size:10px;padding:5px 0;
+ }
+ .mobile-nav button span{font-size:19px}
+ .mobile-nav button.active{color:#a77af7;font-weight:bold}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header class="topbar">
+ <div class="brand">
+  <div class="brand-mark">X</div>
+  <div>
+   <div class="brand-name">XPRES</div>
+   <div class="brand-sub">AGENT PORTAL</div>
+  </div>
+ </div>
+ <div class="top-actions">
+  <button class="icon-btn" onclick="toggleMenu()" aria-label="Menu">☰</button>
+  <div class="profile" id="profileInitial">A</div>
+ </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar" id="sidebar">
+ <div class="side-label">AGENT WORKSPACE</div>
+ <button class="nav-btn active" data-page="home" onclick="showPage('home')">
+  <span class="nav-icon">⌂</span> Home
+ </button>
+ <button class="nav-btn" data-page="store" onclick="showPage('store')">
+  <span class="nav-icon">▣</span> My Store
+ </button>
+ <button class="nav-btn" data-page="prices" onclick="showPage('prices')">
+  <span class="nav-icon">₵</span> Prices
+ </button>
+ <button class="nav-btn" data-page="account" onclick="showPage('account')">
+  <span class="nav-icon">⚙</span> Account
+ </button>
+ <button class="nav-btn" data-page="orders" onclick="showPage('orders')">
+  <span class="nav-icon">▤</span> Orders
+ </button>
+ <button class="nav-btn" data-page="withdrawals" onclick="showPage('withdrawals')">
+  <span class="nav-icon">◉</span> Withdrawals
+ </button>
+ <div class="sidebar-bottom">
+  XPRES AGENT PORTAL<br>
+  Manage your data business from one place.
+ </div>
+</aside>
+
+<main class="main">
+
+<!-- HOME -->
+<section class="page active" id="page-home">
+ <div class="welcome">
+  <div class="eyebrow" style="color:#dfc9ff">YOUR BUSINESS OVERVIEW</div>
+  <h1 id="welcomeText">Welcome to XPRES!</h1>
+  <p id="welcomeSub">Your agent business starts here.</p>
+  <small id="todayDate"></small>
+ </div>
+
+ <div class="page-heading">
+  <div>
+   <h1>Dashboard Overview</h1>
+   <p>Monitor your sales, customers and daily performance.</p>
+  </div>
+ </div>
+
+ <div class="grid">
+  <div class="stat">
+   <div class="stat-top">
+    <span class="stat-icon purple-bg">▤</span>
+    <span class="status">Orders</span>
+   </div>
+   <h3>Total Orders</h3>
+   <strong id="totalOrders">—</strong>
+   <small>Successfully paid orders</small>
+  </div>
+  <div class="stat">
+   <div class="stat-top">
+    <span class="stat-icon green-bg">₵</span>
+    <span class="status">Today</span>
+   </div>
+   <h3>Next Payout</h3>
+   <strong id="nextPayout">GH₵ —</strong>
+   <small>Today's accumulating profit</small>
+  </div>
+  <div class="stat">
+   <div class="stat-top">
+    <span class="stat-icon blue-bg">↗</span>
+    <span class="status">Sales</span>
+   </div>
+   <h3>Total Sales</h3>
+   <strong id="totalSales">GH₵ —</strong>
+   <small>Successfully paid transactions</small>
+  </div>
+  <div class="stat">
+   <div class="stat-top">
+    <span class="stat-icon orange-bg">♙</span>
+    <span class="status">Customers</span>
+   </div>
+   <h3>Total Customers</h3>
+   <strong id="totalCustomers">—</strong>
+   <small>Unique paying accounts</small>
+  </div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title">
+   <h2>Buy Data</h2>
+   <span>Agent base prices</span>
+  </div>
+  <div class="network-grid">
+   <button class="network mtn" onclick="openAgentBuy('MTN')">
+    <b style="color:#d6a500">MTN</b>MTN
+   </button>
+   <button class="network telecel" onclick="openAgentBuy('Telecel')">
+    <b style="color:#e34b56">T</b>TELECEL
+   </button>
+   <button class="network at" onclick="openAgentBuy('AirtelTigo')">
+    <b style="color:#3489e5">AT</b>AIRTELTIGO
+   </button>
+  </div>
+  <div id="agentBuyPanel" style="display:none;margin-top:17px">
+   <div class="notice">Select a bundle and enter the recipient's phone number. The purchase process will be connected to XPRES backend.</div>
+   <div class="form-grid" style="margin-top:14px">
+    <div class="field">
+     <label>Network</label>
+     <input id="buyNetwork" readonly>
+    </div>
+    <div class="field">
+     <label>Bundle</label>
+     <select id="buyBundle">
+      <option value="">Select bundle</option>
+      <option>1GB</option><option>2GB</option>
+      <option>3GB</option><option>4GB</option>
+      <option>5GB</option><option>6GB</option>
+      <option>8GB</option><option>10GB</option>
+      <option>15GB</option><option>20GB</option>
+      <option>25GB</option><option>30GB</option>
+      <option>40GB</option><option>50GB</option>
+     </select>
+    </div>
+    <div class="field full">
+     <label>Recipient phone number</label>
+     <input id="buyPhone" inputmode="tel" placeholder="0241234567">
+    </div>
+   </div>
+   <div class="actions">
+    <button class="btn" onclick="prepareAgentPurchase()">Continue</button>
+    <button class="btn btn-light" onclick="closeAgentBuy()">Cancel</button>
+   </div>
+   <p class="hint" id="buyMessage"></p>
+  </div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title">
+   <h2>Recent Orders</h2>
+   <button class="btn btn-light btn-small" onclick="showPage('orders')">View all</button>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr><th>Reference</th><th>Bundle</th><th>Amount</th><th>Status</th></tr>
+    </thead>
+    <tbody id="recentOrders">
+     <tr><td colspan="4">
+      <div class="empty"><div class="empty-icon">▤</div>No current orders</div>
+     </td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- STORE -->
+<section class="page" id="page-store">
+ <div class="page-heading">
+  <div>
+   <div class="eyebrow">YOUR ONLINE BUSINESS</div>
+   <h1>My Store</h1>
+   <p>Manage your public storefront and sharing link.</p>
+  </div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title"><h2>Store Information</h2></div>
+  <div class="form-grid">
+   <div class="field">
+    <label>Business name</label>
+    <input id="storeBusiness" placeholder="Your business name">
+   </div>
+   <div class="field">
+    <label>Agent display name</label>
+    <input id="storeAgentName" placeholder="Your name">
+   </div>
+   <div class="field">
+    <label>Customer support number</label>
+    <input id="storeSupport" placeholder="0241234567">
+   </div>
+   <div class="field">
+    <label>Store address / link name</label>
+    <input id="storeSlug" placeholder="your-business-name">
+   </div>
+   <div class="field full">
+    <label>Store description (optional)</label>
+    <textarea id="storeDescription" placeholder="Tell your customers about your business..."></textarea>
+    <span class="hint">Leaving this empty will use the default XPRES store design.</span>
+   </div>
+  </div>
+  <div class="actions">
+   <button class="btn" onclick="saveStore()">Save Store Information</button>
+  </div>
+  <p class="hint" id="storeMessage"></p>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title"><h2>Your Store Link</h2></div>
+  <div class="notice">Your store link will use your chosen store name. Changing your display name must not break links that customers have already saved.</div>
+  <div class="field" style="margin-top:14px">
+   <label>Shareable store link</label>
+   <input id="storeLink" readonly placeholder="Your store link will appear here after backend connection">
+  </div>
+  <div class="actions">
+   <button class="btn btn-green" onclick="copyStoreLink()">Copy Store Link</button>
+  </div>
+ </div>
+</section>
+
+<!-- PRICES -->
+<section class="page" id="page-prices">
+ <div class="page-heading">
+  <div>
+   <div class="eyebrow">CONTROL YOUR SELLING PRICE</div>
+   <h1>Prices</h1>
+   <p>Set your selling prices for each data bundle.</p>
+  </div>
+ </div>
+ <div class="notice">
+  Your base price is calculated as the public XPRES price minus GH₵4. If you have not edited a selling price, your store should use the base price automatically. Selling prices must not be below the base price.
+ </div>
+ <div class="section-card">
+  <div class="section-title"><h2>Network prices</h2></div>
+  <div class="field" style="max-width:280px;margin-bottom:15px">
+   <label>Select network</label>
+   <select id="priceNetwork" onchange="renderPriceTable()">
+    <option value="MTN">MTN</option>
+    <option value="Telecel">Telecel</option>
+    <option value="AirtelTigo">AirtelTigo</option>
+   </select>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr><th>Bundle</th><th>Base price</th><th>Your selling price</th></tr>
+    </thead>
+    <tbody id="priceRows">
+     <tr><td colspan="3" class="empty">Price information will load after backend connection.</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <div class="actions">
+   <button class="btn" onclick="savePrices()">Save Selling Prices</button>
+  </div>
+  <p class="hint" id="priceMessage"></p>
+ </div>
+</section>
+
+<!-- ACCOUNT -->
+<section class="page" id="page-account">
+ <div class="page-heading">
+  <div>
+   <div class="eyebrow">PERSONALISE YOUR STORE</div>
+   <h1>Account Settings</h1>
+   <p>Manage your store appearance and customer contact information.</p>
+  </div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title"><h2>WhatsApp Group or Channel</h2></div>
+  <div class="field">
+   <label>WhatsApp invite link</label>
+   <input id="accountWhatsapp" placeholder="https://chat.whatsapp.com/...">
+   <span class="hint">This link will appear through a WhatsApp icon on your public store.</span>
+  </div>
+  <div class="field" style="margin-top:14px">
+   <label>Customer support number</label>
+   <input id="accountSupport" placeholder="0241234567">
+  </div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title"><h2>Store Logo</h2></div>
+  <div class="field">
+   <label>Upload your business logo</label>
+   <input id="accountLogo" type="file" accept="image/*">
+   <span class="hint">The logo will appear at the top of your store. File storage and upload limits will be handled securely by the backend.</span>
+  </div>
+  <div id="logoPreview" style="margin-top:12px"></div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title"><h2>Store Colours</h2></div>
+  <p class="hint">Choose an accent colour for your storefront.</p>
+  <div class="colour-options">
+   <button class="colour-dot" style="background:#6b35d8" aria-label="Purple"></button>
+   <button class="colour-dot" style="background:#147dce" aria-label="Blue"></button>
+   <button class="colour-dot" style="background:#159b62" aria-label="Green"></button>
+   <button class="colour-dot" style="background:#dc8b25" aria-label="Orange"></button>
+   <button class="colour-dot" style="background:#d94355" aria-label="Red"></button>
+   <button class="colour-dot" style="background:#168b84" aria-label="Teal"></button>
+   <button class="colour-dot" style="background:#bd4385" aria-label="Pink"></button>
+   <button class="colour-dot" style="background:#a8780a" aria-label="Gold"></button>
+  </div>
+ </div>
+
+ <div class="section-card">
+  <div class="section-title"><h2>Store Announcement</h2></div>
+  <div class="field">
+   <label>Announcement message</label>
+   <textarea id="accountAnnouncement" placeholder="Write an announcement for your customers..."></textarea>
+  </div>
+  <div class="actions">
+   <button class="btn" onclick="saveAccount()">Save Account Settings</button>
+  </div>
+  <p class="hint" id="accountMessage"></p>
+ </div>
+</section>
+
+<!-- ORDERS -->
+<section class="page" id="page-orders">
+ <div class="page-heading">
+  <div>
+   <div class="eyebrow">YOUR CUSTOMER TRANSACTIONS</div>
+   <h1>Orders</h1>
+   <p>Search and review your orders and delivery information.</p>
+  </div>
+ </div>
+ <div class="section-card">
+  <div class="search-row">
+   <input id="orderSearch" placeholder="Search reference or phone number...">
+   <button class="btn" onclick="searchAgentOrders()">Search</button>
+  </div>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Reference</th><th>Phone</th><th>Network</th>
+      <th>Bundle</th><th>Amount</th><th>Payment</th><th>Delivery</th>
+     </tr>
+    </thead>
+    <tbody id="ordersRows">
+     <tr><td colspan="7"><div class="empty">Orders will appear after connecting the backend.</div></td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+ <div class="section-card">
+  <h2 style="font-size:16px">Delivery status information</h2>
+  <p class="hint"><b>Processing:</b> Your data is being processed and will be delivered soon.</p>
+  <p class="hint"><b>On hold:</b> The XPRES team is working on your order. It will be verified and delivered.</p>
+  <p class="hint"><b>Delivered:</b> Data delivery completed.</p>
+  <p class="hint"><b>Failed:</b> This order requires attention.</p>
+ </div>
+</section>
+
+<!-- WITHDRAWALS -->
+<section class="page" id="page-withdrawals">
+ <div class="page-heading">
+  <div>
+   <div class="eyebrow">YOUR AGENT EARNINGS</div>
+   <h1>Withdrawals</h1>
+   <p>View your earnings and request payment.</p>
+  </div>
+ </div>
+ <div class="balance-grid">
+  <div class="balance next">
+   <h3>Next Payout · Today's Profit</h3>
+   <strong id="withdrawNext">GH₵ —</strong>
+   <p class="hint">Accumulates from successfully paid orders.</p>
+  </div>
+  <div class="balance available">
+   <h3>Available Withdrawal</h3>
+   <strong id="withdrawAvailable">GH₵ —</strong>
+   <p class="hint">Previous daily profits released at midnight.</p>
+  </div>
+  <div class="balance pending">
+   <h3>Pending Withdrawal</h3>
+   <strong id="withdrawPending">GH₵ —</strong>
+   <p class="hint">Requests awaiting owner payment.</p>
+  </div>
+ </div>
+ <div class="section-card">
+  <div class="section-title"><h2>Request Withdrawal</h2></div>
+  <div class="notice">Withdrawal requests are reviewed by XPRES. Payment is sent manually. Your request will remain pending until the owner marks it as paid.</div>
+  <div class="form-grid" style="margin-top:15px">
+   <div class="field">
+    <label>Amount (GH₵)</label>
+    <input id="withdrawAmount" type="number" min="1" step="0.01" placeholder="Enter amount">
+   </div>
+   <div class="field">
+    <label>Mobile Money number</label>
+    <input id="withdrawPhone" inputmode="tel" placeholder="0241234567">
+   </div>
+   <div class="field">
+    <label>Mobile Money name</label>
+    <input id="withdrawName" placeholder="Account holder name">
+   </div>
+   <div class="field">
+    <label>Network</label>
+    <select id="withdrawNetwork">
+     <option value="">Select network</option>
+     <option>MTN Mobile Money</option>
+     <option>Telecel Cash</option>
+     <option>AirtelTigo Money</option>
+    </select>
+   </div>
+  </div>
+  <div class="actions">
+   <button class="btn btn-green" onclick="requestWithdrawal()">Submit Withdrawal Request</button>
+  </div>
+  <p class="hint" id="withdrawMessage"></p>
+ </div>
+ <div class="section-card">
+  <div class="section-title"><h2>Withdrawal History</h2></div>
+  <div class="table-wrap">
+   <table>
+    <thead><tr><th>Date</th><th>Amount</th><th>Account</th><th>Status</th></tr></thead>
+    <tbody id="withdrawRows">
+     <tr><td colspan="4"><div class="empty">No withdrawal records loaded.</div></td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+</main>
+</div>
+
+<nav class="mobile-nav">
+ <button class="active" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
+ <button data-page="store" onclick="showPage('store')"><span>▣</span>Store</button>
+ <button data-page="prices" onclick="showPage('prices')"><span>₵</span>Prices</button>
+ <button data-page="account" onclick="showPage('account')"><span>⚙</span>Account</button>
+ <button data-page="orders" onclick="showPage('orders')"><span>▤</span>Orders</button>
+ <button data-page="withdrawals" onclick="showPage('withdrawals')"><span>◉</span>Wallet</button>
+</nav>
+
+</div>
+
+<script>
+/*
+ XPRES AGENT DASHBOARD FRONTEND
+
+ The API routes below are planned integration points.
+ They must be implemented and secured in XPRES server.js
+ before this dashboard can display real account information
+ or submit purchases, price changes and withdrawals.
+*/
+
+const API="https://xpres-jw62.onrender.com";
+let agentData=null;
+let agentToken=null;
+let currentNetwork="MTN";
+
+function showPage(name){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const page=document.getElementById("page-"+name);
+ if(page)page.classList.add("active");
+
+ document.querySelectorAll("[data-page]").forEach(b=>{
+  b.classList.toggle("active",b.dataset.page===name);
+ });
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function toggleMenu(){
+ const sidebar=document.getElementById("sidebar");
+ if(window.innerWidth>650){
+  sidebar.style.display=sidebar.style.display==="none"?"block":"none";
+ }else{
+  showPage("home");
+ }
+}
+
+function greeting(name){
+ const hour=new Date().getHours();
+ let time="Good evening";
+ if(hour>=5&&hour<12)time="Good morning";
+ else if(hour>=12&&hour<17)time="Good afternoon";
+ document.getElementById("welcomeText").textContent=
+  time+", "+(name||"Agent")+"!";
+ document.getElementById("welcomeSub").textContent=
+  "Welcome back to your XPRES business dashboard.";
+ document.getElementById("todayDate").textContent=
+  new Date().toLocaleDateString("en-GH",{
+   weekday:"long",year:"numeric",month:"long",day:"numeric"
+  });
+}
+
+function money(value){
+ if(value===null||value===undefined)return "GH₵ —";
+ return "GH₵ "+Number(value).toFixed(2);
+}
+
+function openAgentBuy(network){
+ currentNetwork=network;
+ document.getElementById("buyNetwork").value=network;
+ document.getElementById("agentBuyPanel").style.display="block";
+ document.getElementById("buyMessage").textContent=
+  "Select your bundle and enter the recipient number.";
+ document.getElementById("agentBuyPanel").scrollIntoView({behavior:"smooth"});
+}
+function closeAgentBuy(){
+ document.getElementById("agentBuyPanel").style.display="none";
+}
+function normalizePhone(value){
+ let digits=String(value||"").replace(/\D/g,"");
+ if(digits.startsWith("233"))digits=digits.slice(3);
+ if(digits.length===9)digits="0"+digits;
+ return digits;
+}
+function validPhone(value){
+ return /^0[235][0-9]{8}$/.test(value);
+}
+function prepareAgentPurchase(){
+ const phone=normalizePhone(document.getElementById("buyPhone").value);
+ const bundle=document.getElementById("buyBundle").value;
+ document.getElementById("buyPhone").value=phone;
+ if(!validPhone(phone)){
+  document.getElementById("buyMessage").textContent=
+   "Enter a valid Ghanaian phone number.";
+  return;
+ }
+ if(!bundle){
+  document.getElementById("buyMessage").textContent=
+   "Select a data bundle first.";
+  return;
+ }
+ document.getElementById("buyMessage").textContent=
+  "The agent purchase API must be connected before a purchase can be submitted.";
+}
+
+function copyStoreLink(){
+ const input=document.getElementById("storeLink");
+ if(!input.value){
+  document.getElementById("storeMessage").textContent=
+   "Your store link will appear after the backend is connected.";
+  return;
+ }
+ navigator.clipboard.writeText(input.value)
+  .then(()=>document.getElementById("storeMessage").textContent="Store link copied.")
+  .catch(()=>{input.select();document.execCommand("copy");});
+}
+
+function saveStore(){
+ document.getElementById("storeMessage").textContent=
+  "Store saving will be enabled after the XPRES store API is connected.";
+}
+function renderPriceTable(){
+ const body=document.getElementById("priceRows");
+ body.innerHTML='<tr><td colspan="3" class="empty">Base and selling prices will load from XPRES after backend connection.</td></tr>';
+}
+function savePrices(){
+ document.getElementById("priceMessage").textContent=
+  "Price saving will be enabled after the secure XPRES price API is connected.";
+}
+function saveAccount(){
+ document.getElementById("accountMessage").textContent=
+  "Account settings will be saved after the XPRES account API is connected.";
+}
+function searchAgentOrders(){
+ document.getElementById("ordersRows").innerHTML=
+  '<tr><td colspan="7"><div class="empty">Order search will work after connecting the XPRES orders API.</div></td></tr>';
+}
+function requestWithdrawal(){
+ document.getElementById("withdrawMessage").textContent=
+  "Withdrawal requests will be enabled after the XPRES withdrawal API is connected.";
+}
+
+/* Logo preview only. Upload storage is a backend task. */
+document.getElementById("accountLogo").addEventListener("change",function(){
+ const file=this.files&&this.files[0];
+ const preview=document.getElementById("logoPreview");
+ preview.innerHTML="";
+ if(!file)return;
+ if(!file.type.startsWith("image/")){
+  preview.textContent="Please select an image file.";
+  return;
+ }
+ const img=document.createElement("img");
+ img.alt="Logo preview";
+ img.style.maxWidth="130px";
+ img.style.maxHeight="130px";
+ img.style.objectFit="contain";
+ img.style.borderRadius="12px";
+ img.src=URL.createObjectURL(file);
+ preview.appendChild(img);
+});
+
+/* Initial presentation. Real agent information will come from login. */
+greeting("Agent");
+document.getElementById("profileInitial").textContent="A";
+renderPriceTable();
+</script>
+</body>
+</html>
