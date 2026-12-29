@@ -561,6 +561,48 @@ a{color:var(--purple)}
   0%,100%{opacity:1}
   50%{opacity:.45}
 }
+  /* INLINE PACKAGE PURCHASE DROPDOWN */
+.buy-details{
+  display:none;
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--border);
+}
+.buy-details.open{display:block}
+.phone-verify-row{
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.phone-verify-row input{
+  flex:1;
+  min-width:0;
+}
+.verify-small{
+  width:auto;
+  flex-shrink:0;
+  padding:9px 10px;
+  margin:0;
+  border:0;
+  border-radius:7px;
+  background:var(--purple);
+  color:white;
+  font-size:10px;
+  font-weight:bold;
+}
+.buy-details .primary{
+  margin-top:10px;
+}
+.contact-detail{
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.contact-detail svg{
+  width:21px;
+  height:21px;
+  flex-shrink:0;
+}
 </style>
 </head>
 
@@ -755,7 +797,12 @@ Already registered? Sign in
 
 <div class="panel">
 <h3>WhatsApp Support</h3>
-<p>+233 25 640 3135</p>
+<p class="contact-detail">
+  <svg viewBox="0 0 32 32" fill="#25D366">
+    <path d="M16 3a13 13 0 0 0-11 20l-2 6 6-2A13 13 0 1 0 16 3z"/>
+  </svg>
+  +233 25 640 3135
+</p>
 
 <a class="whatsapp-button"
 href="https://wa.me/233256403135"
@@ -772,7 +819,12 @@ CHAT WITH XPRES
 
 <div class="panel">
 <h3>Email Support</h3>
-<p>Sarfoisaac21@gmail.com</p>
+<p class="contact-detail">
+  <svg viewBox="0 0 24 24" fill="#D94B4B">
+    <path d="M2 5h20v14H2V5zm10 8L4 7v10h16V7l-8 6zm0-2 8-4H4l8 4z"/>
+  </svg>
+  Sarfoisaac21@gmail.com
+</p>
 <a class="primary" style="display:block;text-align:center;text-decoration:none;color:white"
 href="mailto:Sarfoisaac21@gmail.com?subject=XPRES%20Customer%20Support">
 EMAIL XPRES
@@ -923,20 +975,51 @@ network==="Telecel"?"#d60000":"#0067d9";
 
 const textColor=network==="MTN"?"#171717":"#ffffff";
 
-$("grid").innerHTML=list.map(([gb,p])=>`
+  $("grid").innerHTML=list.map(([gb,p])=>`
 <article class="card" style="--network-color:${color};--network-text:${textColor}">
-<div class="cardtop">
-<span class="brand ${cls}">
-${network==="Telecel"?"T":network==="AT"?"AT":"MTN"}
-</span>
-<span class="instant">✓ AVAILABLE</span>
-</div>
-<h2>${gb}GB</h2>
-<p>${networkName(network)} Data Bundle</p>
-<div class="cardbottom">
-<span class="price">GH₵ ${p.toFixed(2)}</span>
-<button class="buy" data-gb="${gb}" data-price="${p}">BUY</button>
-</div>
+  <div class="cardtop">
+    <span class="brand ${cls}">
+      ${network==="Telecel"?"T":network==="AT"?"AT":"MTN"}
+    </span>
+    <span class="instant">✓ AVAILABLE</span>
+  </div>
+
+  <h2>${gb}GB</h2>
+  <p>${networkName(network)} Data Bundle</p>
+
+  <div class="cardbottom">
+    <span class="price">GH₵ ${p.toFixed(2)}</span>
+    <button class="buy" data-gb="${gb}" data-price="${p}">
+      BUY
+    </button>
+  </div>
+
+  <div class="buy-details" id="details-${gb}">
+    <label>Recipient phone number</label>
+
+    <div class="phone-verify-row">
+      <input
+        id="phone-${gb}"
+        type="tel"
+        inputmode="tel"
+        placeholder="0241234567"
+        autocomplete="tel"
+      >
+      <button class="verify-small"
+        onclick="verifyPackageNumber(${gb},${p})">
+        VERIFY
+      </button>
+    </div>
+
+    <div id="message-${gb}" class="status"></div>
+
+    <button class="primary"
+      id="pay-${gb}"
+      disabled
+      onclick="payForPackage(${gb},${p})">
+      CONTINUE TO PAYMENT
+    </button>
+  </div>
 </article>
 `).join("")||"<p>No bundles found.</p>";
 }
@@ -965,97 +1048,153 @@ $("search").addEventListener("input",render);
 $("filter").addEventListener("change",render);
 
 /* PURCHASE */
+let expandedPackage=null;
+
 $("grid").addEventListener("click",e=>{
-const b=e.target.closest("[data-gb]");
-if(!b)return;
+  const b=e.target.closest("[data-gb]");
+  if(!b)return;
 
-chosen={
-network,
-gb:Number(b.dataset.gb),
-price:Number(b.dataset.price)
-};
+  const gb=Number(b.dataset.gb);
+  const price=Number(b.dataset.price);
 
-numberVerified=false;
-$("purchasePhone").value="";
-$("payButton").disabled=true;
-$("payButton").textContent="CONTINUE TO PAYMENT";
-clearMessage("purchaseMessage");
+  const previous=$("grid").querySelector(".buy-details.open");
+  if(previous)previous.classList.remove("open");
 
-$("selectedBundle").textContent=
-networkName(network)+" "+chosen.gb+"GB — GH₵ "+chosen.price.toFixed(2);
+  if(expandedPackage===gb){
+    expandedPackage=null;
+    return;
+  }
 
-$("purchaseModal").classList.add("show");
+  expandedPackage=gb;
+
+  const details=$("details-"+gb);
+  details.classList.add("open");
+
+  chosen={network,gb,price};
 });
 
 function closePurchase(){
 $("purchaseModal").classList.remove("show");
 }
 
-async function verifyPurchaseNumber(){
-const phone=$("purchasePhone").value.trim();
+function normalizeGhanaPhone(value){
+  let digits=String(value).replace(/\D/g,"");
 
-if(!validPhone(phone)){
-message("purchaseMessage","Enter a valid Ghanaian phone number.","error");
-return;
+  if(digits.startsWith("233")){
+    digits=digits.slice(3);
+  }
+
+  if(digits.length===9){
+    digits="0"+digits;
+  }
+
+  return digits;
 }
 
-try{
-const r=await fetch(API+"/api/datamart/verify-number",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-phoneNumber:phone,
-network:network==="MTN"?"YELLO":network==="Telecel"?"TELECEL":"AT_PREMIUM"
-})
-});
-
-const d=await r.json();
-if(!r.ok||d.success===false)throw Error(d.message||"Verification failed");
-
-numberVerified=true;
-$("payButton").disabled=false;
-message("purchaseMessage","Verification completed. You can continue.","success");
-
-}catch(e){
-message("purchaseMessage",e.message,"error");
-}
+function validGhanaPhone(value){
+  return /^0[235][0-9]{8}$/.test(value);
 }
 
-$("purchasePhone").addEventListener("input",()=>{
-numberVerified=false;
-$("payButton").disabled=true;
-clearMessage("purchaseMessage");
-});
+async function verifyPackageNumber(gb,price){
+  const input=$("phone-"+gb);
+  const phone=normalizeGhanaPhone(input.value);
 
-async function startPayment(){
-if(!chosen||!numberVerified)return;
+  input.value=phone;
 
-$("payButton").disabled=true;
-$("payButton").textContent="CONNECTING...";
+  if(!validGhanaPhone(phone)){
+    message("message-"+gb,
+      "Enter a valid Ghanaian number.",
+      "error");
+    return;
+  }
 
-try{
-const r=await fetch(API+"/api/payments/initialize",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-phone:$("purchasePhone").value.trim(),
-network:networkName(chosen.network),
-bundle:chosen.gb+"GB",
-customerType:"direct"
-})
-});
+  const verifyButton=$("details-"+gb).querySelector(".verify-small");
+  verifyButton.disabled=true;
+  verifyButton.textContent="...";
 
-const d=await r.json();
-if(!r.ok||!d.success)throw Error(d.message||"Payment initialization failed");
+  try{
+    const r=await fetch(API+"/api/datamart/verify-number",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        phoneNumber:phone,
+        network:network==="MTN"?"YELLO":
+                network==="Telecel"?"TELECEL":"AT_PREMIUM"
+      })
+    });
 
-location.href=d.authorization_url;
+    const d=await r.json();
 
-}catch(e){
-message("purchaseMessage",e.message,"error");
-$("payButton").disabled=false;
-$("payButton").textContent="CONTINUE TO PAYMENT";
+    if(!r.ok||d.success===false){
+      throw Error(d.message||"Verification failed");
+    }
+
+    numberVerified=true;
+    chosen={network,gb,price,phone};
+
+    $("pay-"+gb).disabled=false;
+
+    message("message-"+gb,
+      "Number verified successfully.",
+      "success");
+
+  }catch(e){
+    numberVerified=false;
+    $("pay-"+gb).disabled=true;
+    message("message-"+gb,e.message,"error");
+
+  }finally{
+    verifyButton.disabled=false;
+    verifyButton.textContent="VERIFY";
+  }
 }
-}
+
+async function payForPackage(gb,price){
+  const input=$("phone-"+gb);
+  const phone=normalizeGhanaPhone(input.value);
+
+  input.value=phone;
+
+  if(!validGhanaPhone(phone)){
+    message("message-"+gb,"Enter a valid Ghanaian number.","error");
+    return;
+  }
+
+  if(!chosen||chosen.gb!==gb||chosen.phone!==phone){
+    message("message-"+gb,"Please verify this number again.","error");
+    $("pay-"+gb).disabled=true;
+    return;
+  }
+
+  $("pay-"+gb).disabled=true;
+  $("pay-"+gb).textContent="CONNECTING...";
+
+  try{
+    const r=await fetch(API+"/api/payments/initialize",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        phone,
+        network:networkName(network),
+        bundle:gb+"GB",
+        customerType:"direct"
+      })
+    });
+
+    const d=await r.json();
+
+    if(!r.ok||!d.success){
+      throw Error(d.message||"Payment initialization failed");
+    }
+
+    location.href=d.authorization_url;
+
+  }catch(e){
+    message("message-"+gb,e.message,"error");
+    $("pay-"+gb).disabled=false;
+    $("pay-"+gb).textContent="CONTINUE TO PAYMENT";
+  }
+      }
 
 /* AGENT REGISTRATION AND LOGIN */
 function showAgentForm(mode){
