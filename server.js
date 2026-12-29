@@ -71,7 +71,7 @@ function validPhone(phone) {
   return /^0[235][0-9]{8}$/.test(phone);
 }
 // Verify customer phone number with DataMart
-app.post("/api/datamart/verify-number", async (req, res) => {
+
   try {
     if (!DATAMART_API_KEY) {
       return res.status(500).json({
