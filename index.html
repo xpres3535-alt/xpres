@@ -493,7 +493,7 @@ a{color:#8b55e8}
 <header>
 <a class="back" href="index.html">← Back</a>
 <div class="logo">XPRES<small>DATA BUNDLE PLATFORM</small></div>
-<button class="agent-top" onclick="openAgent('register')">♙ Become an Agent</button>
+<a class="agent-top" href="agent-register.html" style="text-decoration:none">♙ Become an Agent</a>
 </header>
 
 <section class="hero">
@@ -556,49 +556,12 @@ a{color:#8b55e8}
 <div class="panel">
 <h3>Grow Your Business With XPRES</h3>
 <p class="muted">Create your agent account and start building your own data bundle business.</p>
-<button class="primary agent-primary" onclick="showAgentForm('register')">CREATE AGENT ACCOUNT</button>
-<button class="secondary agent-secondary" onclick="showAgentForm('login')">AGENT SIGN IN</button>
-</div>
+<a href="agent-register.html" class="primary agent-primary" style="display:block;text-align:center;text-decoration:none">CREATE AGENT ACCOUNT</a>
+
+<a href="agent-login.html" class="secondary agent-secondary" style="display:block;text-align:center;text-decoration:none">AGENT SIGN IN</a>
 
 <div class="panel" id="agentForm" style="display:none">
-<h3 id="agentFormTitle">Create Your Agent Account</h3>
 
-<div class="field" id="agentNameField">
-<label>Full name</label>
-<input id="agentName" placeholder="Full name" autocomplete="name">
-</div>
-
-<div class="field" id="agentPhoneField">
-<label>Phone number</label>
-<input id="agentPhone" maxlength="10" inputmode="numeric" placeholder="0241234567" autocomplete="tel">
-</div>
-
-<div class="field" id="agentEmailField">
-<label>Email address</label>
-<input id="agentEmail" type="email" placeholder="example@gmail.com" autocomplete="email">
-</div>
-
-<div class="field">
-<label id="agentPasswordLabel">Password (minimum 8 characters)</label>
-<input id="agentPassword" type="password" minlength="8" autocomplete="new-password">
-</div>
-
-<div class="field" id="confirmField">
-<label>Confirm password</label>
-<input id="agentConfirm" type="password" minlength="8">
-</div>
-
-<button class="primary agent-primary" id="agentSubmit" onclick="submitAgent()">CREATE ACCOUNT</button>
-<button class="secondary agent-secondary" id="agentSwitch" onclick="showAgentForm('login')">Already registered? Sign in</button>
-<div id="agentMessage" class="status"></div>
-</div>
-
-<div class="panel" id="agentDashboard" style="display:none">
-<h3>My XPRES Agent Dashboard</h3>
-<div id="agentDetails"></div>
-<button class="secondary" onclick="agentLogout()">SIGN OUT</button>
-</div>
-</section>
 
 <section class="page" id="track">
 <h2>Track Your Order</h2>
