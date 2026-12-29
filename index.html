@@ -982,105 +982,212 @@ $("payButton").textContent="CONTINUE TO PAYMENT";
 }
 }
 
-/* AGENT ACCOUNT */
-function showAgentForm(mode){
-agentMode=mode;
-$("agentForm").style.display="block";
-$("agentDashboard").style.display="none";
+/* XPRES AGENT ACCOUNT */
 
-$("agentFormTitle").textContent=mode==="register"?"Create Your Agent Account":"Agent Sign In";
-$("agentNameField").style.display=mode==="register"?"block":"none";
-$("agentPhoneField").style.display="block";
-$("agentEmailField").style.display=mode==="register"?"block":"none";
-$("confirmField").style.display=mode==="register"?"block":"none";
+function showAgentForm(mode) {
+  agentMode = mode;
 
-$("agentPhone").placeholder=mode==="register"?"0241234567":"Phone number or email address";
-$("agentPhone").type=mode==="register"?"tel":"text";
-$("agentPassword").autocomplete=mode==="register"?"new-password":"current-password";
-$("agentPasswordLabel").textContent="Password (minimum 8 characters)";
-$("agentSwitch").textContent=mode==="register"?"Already registered? Sign in":"Create a new agent account";
-$("agentSwitch").onclick=()=>showAgentForm(mode==="register"?"login":"register");
-$("agentSubmit").textContent=mode==="register"?"CREATE ACCOUNT":"SIGN IN";
-clearMessage("agentMessage");
+  $("agentForm").style.display = "block";
+  $("agentDashboard").style.display = "none";
+
+  $("agentFormTitle").textContent =
+    mode === "register"
+      ? "Create Your Agent Account"
+      : "Agent Sign In";
+
+  $("agentNameField").style.display =
+    mode === "register" ? "block" : "none";
+
+  $("agentPhoneField").style.display = "block";
+
+  $("agentEmailField").style.display =
+    mode === "register" ? "block" : "none";
+
+  $("confirmField").style.display =
+    mode === "register" ? "block" : "none";
+
+  const phoneLabel = $("agentPhoneField").querySelector("label");
+
+  if (mode === "register") {
+    phoneLabel.textContent = "Phone number";
+    $("agentPhone").placeholder = "0241234567";
+    $("agentPhone").type = "tel";
+  } else {
+    phoneLabel.textContent = "Email address";
+    $("agentPhone").placeholder = "Enter your registered email";
+    $("agentPhone").type = "email";
+  }
+
+  $("agentPassword").autocomplete =
+    mode === "register" ? "new-password" : "current-password";
+
+  $("agentPasswordLabel").textContent =
+    "Password (minimum 12 characters)";
+
+  $("agentPassword").minLength = 12;
+
+  $("agentSwitch").textContent =
+    mode === "register"
+      ? "Already registered? Sign in"
+      : "Create a new agent account";
+
+  $("agentSwitch").onclick = () =>
+    showAgentForm(mode === "register" ? "login" : "register");
+
+  $("agentSubmit").textContent =
+    mode === "register" ? "CREATE ACCOUNT" : "SIGN IN";
+
+  clearMessage("agentMessage");
 }
 
-function validEmail(email){
-return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+async function submitAgent() {
+  const password = $("agentPassword").value;
+  let path;
+  let body;
+
+  if (password.length < 12) {
+    message(
+      "agentMessage",
+      "Password must contain at least 12 characters.",
+      "error"
+    );
+    return;
+  }
+
+  if (agentMode === "register") {
+    const fullName = $("agentName").value.trim();
+    const phone = normalizeGhanaPhone($("agentPhone").value);
+    const email = $("agentEmail").value.trim().toLowerCase();
+
+    if (fullName.length < 2) {
+      message("agentMessage", "Enter your full name.", "error");
+      return;
+    }
+
+    if (!validPhone(phone)) {
+      message("agentMessage", "Enter a valid phone number.", "error");
+      return;
+    }
+
+    if (!validEmail(email)) {
+      message("agentMessage", "Enter a valid email address.", "error");
+      return;
+    }
+
+    if (password !== $("agentConfirm").value) {
+      message("agentMessage", "Passwords do not match.", "error");
+      return;
+    }
+
+    path = "/agents/register";
+
+    body = {
+      fullName: fullName,
+      businessName: fullName + "'s Store",
+      phone: phone,
+      email: email,
+      password: password,
+      storeDescription: ""
+    };
+
+  } else {
+    const email = $("agentPhone").value.trim().toLowerCase();
+
+    if (!validEmail(email)) {
+      message(
+        "agentMessage",
+        "Enter your registered email address.",
+        "error"
+      );
+      return;
+    }
+
+    path = "/agents/login";
+
+    body = {
+      email: email,
+      password: password
+    };
+  }
+
+  $("agentSubmit").disabled = true;
+  $("agentSubmit").textContent = "PLEASE WAIT...";
+
+  try {
+    const response = await fetch(API + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || "Request failed.");
+    }
+
+    if (agentMode === "register") {
+      message(
+        "agentMessage",
+        "Account created successfully! Please sign in.",
+        "success"
+      );
+
+      $("agentPhone").value = "";
+      $("agentPassword").value = "";
+      $("agentConfirm").value = "";
+
+      $("agentPhone").value = emailForNextLogin(body.email);
+
+      setTimeout(() => {
+        showAgentForm("login");
+        $("agentPhone").value = body.email;
+        message(
+          "agentMessage",
+          "Your account is ready. Sign in with your email and password.",
+          "success"
+        );
+      }, 1000);
+
+    } else {
+      agentToken = data.token;
+
+      localStorage.setItem("xpres_agent_token", agentToken);
+
+      $("agentForm").style.display = "none";
+      $("agentDashboard").style.display = "block";
+
+      $("agentDetails").textContent =
+        "Welcome, " +
+        (data.agent?.fullName || "XPRES Agent") +
+        " — " +
+        (data.agent?.email || body.email);
+    }
+
+  } catch (error) {
+    message("agentMessage", error.message, "error");
+
+  } finally {
+    $("agentSubmit").disabled = false;
+
+    $("agentSubmit").textContent =
+      agentMode === "register" ? "CREATE ACCOUNT" : "SIGN IN";
+  }
 }
 
-async function submitAgent(){
-const password=$("agentPassword").value;
-let path,body;
-let loginValue="";
-
-if(password.length<8){
-message("agentMessage","Password must contain at least 8 characters.","error");
-return;
+function emailForNextLogin(email) {
+  return email || "";
 }
 
-if(agentMode==="register"){
-const name=$("agentName").value.trim();
-const phone=normalizeGhanaPhone($("agentPhone").value);
-const email=$("agentEmail").value.trim().toLowerCase();
+function agentLogout() {
+  agentToken = null;
+  localStorage.removeItem("xpres_agent_token");
 
-if(!name){message("agentMessage","Enter your full name.","error");return;}
-if(!validPhone(phone)){message("agentMessage","Enter a valid phone number.","error");return;}
-if(!validEmail(email)){message("agentMessage","Enter a valid email address.","error");return;}
-if(password!==$("agentConfirm").value){message("agentMessage","Passwords do not match.","error");return;}
-
-path="/api/agents/register";
-body={name,phone,email,password};
-}else{
-loginValue=$("agentPhone").value.trim();
-if(!loginValue){message("agentMessage","Enter your phone number or email address.","error");return;}
-
-if(loginValue.includes("@")&&!validEmail(loginValue)){
-message("agentMessage","Enter a valid email address.","error");return;
-}
-if(!loginValue.includes("@")&&!validPhone(normalizeGhanaPhone(loginValue))){
-message("agentMessage","Enter a valid phone number or email address.","error");return;
-}
-
-path="/api/agents/login";
-body=loginValue.includes("@")
-?{email:loginValue.toLowerCase(),password}
-:{phone:normalizeGhanaPhone(loginValue),password};
-}
-
-$("agentSubmit").disabled=true;
-
-try{
-const r=await fetch(API+path,{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify(body)
-});
-const d=await r.json();
-if(!r.ok||!d.success)throw Error(d.message||"Request failed");
-
-if(agentMode==="register"){
-message("agentMessage","Account created. Please sign in.","success");
-$("agentPassword").value="";
-$("agentConfirm").value="";
-setTimeout(()=>showAgentForm("login"),1200);
-}else{
-agentToken=d.token||null;
-$("agentForm").style.display="none";
-$("agentDashboard").style.display="block";
-$("agentDetails").textContent="Welcome, "+(d.agent?.name||"XPRES Agent")+" — "+(d.agent?.phone||loginValue);
-}
-}catch(e){
-message("agentMessage",e.message,"error");
-}finally{
-$("agentSubmit").disabled=false;
-}
-}
-
-function agentLogout(){
-agentToken=null;
-$("agentDashboard").style.display="none";
-showAgentForm("login");
-}
+  $("agentDashboard").style.display = "none";
+  showAgentForm("login");
+    }
 
 /* SAFE TEXT */
 function escapeHTML(s){
