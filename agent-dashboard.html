@@ -882,11 +882,9 @@ async function openDashboard() {
       loadWithdrawals()
     ]);
 
-  } catch (error) {
-    localStorage.removeItem(TOKEN_KEY);
-    agentToken = null;
-    showAuth();
-    message("authMessage", "Please sign in again: " + error.message);
+    } catch (error) {
+    console.error("XPRES dashboard authentication error:", error);
+    alert("Dashboard error: " + error.message);
   }
 }
 
