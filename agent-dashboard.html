@@ -358,39 +358,7 @@ td input{
 .auth-message{font-size:13px;color:var(--red)}
 </style>
 
-<div class="auth-wrapper" id="authScreen">
- <div class="auth-card">
-  <h1>XPRES Agent</h1>
-  <p id="authHeading">Sign in to your agent account</p>
 
-  <div id="registerFields" style="display:none">
-   <label>Full name</label>
-   <input id="regName" placeholder="Enter your full name">
-
-   <label>Phone number</label>
-   <input id="regPhone" placeholder="0241234567">
-
-   <label>Email address</label>
-   <input id="regEmail" type="email" placeholder="Enter your email">
-  </div>
-
-  <label>Email or phone number</label>
-  <input id="authLogin" placeholder="Email or phone number">
-
-  <label>Password</label>
-  <input id="authPassword" type="password" placeholder="Enter password">
-
-  <div id="confirmPasswordField" style="display:none">
-   <label>Confirm password</label>
-   <input id="regConfirm" type="password" placeholder="Confirm password">
-  </div>
-
-  <button id="authSubmit" onclick="submitAgentAuth()">Sign In</button>
-  <button class="switch" id="authSwitch" onclick="toggleAgentAuth()">Create Agent Account</button>
-
-  <p class="auth-message" id="authMessage"></p>
- </div>
-</div>
 <div class="app">
 
 <header class="topbar">
@@ -881,105 +849,10 @@ async function api(path, options = {}) {
   return result;
 }
 
-function toggleAgentAuth() {
-  const register = el("registerFields");
-  const confirm = el("confirmPasswordField");
-  const registering = register.style.display === "none";
 
-  register.style.display = registering ? "block" : "none";
-  confirm.style.display = registering ? "block" : "none";
-
-  el("authHeading").textContent = registering
-    ? "Create your XPRES agent account"
-    : "Sign in to your agent account";
-
-  el("authSubmit").textContent = registering
-    ? "Register Account"
-    : "Sign In";
-
-  el("authSwitch").textContent = registering
-    ? "Already have an account? Sign In"
-    : "Create Agent Account";
-
-  message("authMessage", "");
-}
-
-async function submitAgentAuth() {
-  const registering = el("registerFields").style.display !== "none";
-  const password = el("authPassword").value.trim();
-
-  try {
-    if (!password) throw new Error("Enter your password.");
-
-    el("authSubmit").disabled = true;
-    message("authMessage", "Please wait...");
-
-    if (registering) {
-      const fullName = el("regName").value.trim();
-      const phone = el("regPhone").value.trim();
-      const email = el("regEmail").value.trim();
-      const confirm = el("regConfirm").value.trim();
-
-      if (!fullName || !phone || !email) {
-        throw new Error("Complete all registration fields.");
-      }
-
-      if (password.length < 8) {
-        throw new Error("Password must contain at least 8 characters.");
-      }
-
-      if (password !== confirm) {
-        throw new Error("Passwords do not match.");
-      }
-
-      await api("/api/agents/register", {
-        method: "POST",
-        body: JSON.stringify({
-          fullName,
-          phone,
-          email,
-          password
-        })
-      });
-
-      toggleAgentAuth();
-      el("authLogin").value = email;
-      el("authPassword").value = "";
-      message("authMessage", "Account created. Sign in now.");
-      return;
-    }
-
-    const login = el("authLogin").value.trim();
-    if (!login) throw new Error("Enter your email or phone number.");
-
-    const result = await api("/api/agents/login", {
-      method: "POST",
-      body: JSON.stringify({ login, password })
-    });
-
-    const token = result.token || result.accessToken ||
-      result.data?.token;
-
-    if (!token) {
-      throw new Error("Login response did not contain an access token.");
-    }
-
-    agentToken = token;
-    localStorage.setItem(TOKEN_KEY, token);
-
-    await openDashboard();
-
-  } catch (error) {
-    message("authMessage", error.message);
-  } finally {
-    el("authSubmit").disabled = false;
-  }
-}
 
 function showAuth() {
-  el("authScreen").style.display = "flex";
-  document.querySelector(".app").style.display = "none";
-  document.querySelector(".mobile-nav").style.display = "none";
+  window.location.replace("agent-login.html");
 }
 
 function showDashboard() {
@@ -990,7 +863,7 @@ function showDashboard() {
 
 async function openDashboard() {
   try {
-    const profile = await api("/api/agents/me");
+    const profile = await api("/agents/me");
     agentData = profile.agent || profile.data?.agent || profile.data || profile;
 
     showDashboard();
