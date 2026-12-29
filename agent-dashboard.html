@@ -837,159 +837,654 @@ td input{
 </div>
 
 <script>
-/*
- XPRES AGENT DASHBOARD FRONTEND
+const API = "https://xpres-jw62.onrender.com";
+const TOKEN_KEY = "xpres_agent_token";
 
- The API routes below are planned integration points.
- They must be implemented and secured in XPRES server.js
- before this dashboard can display real account information
- or submit purchases, price changes and withdrawals.
-*/
+let agentToken = localStorage.getItem(TOKEN_KEY);
+let agentData = null;
+let currentNetwork = "MTN";
+let priceData = [];
 
-const API="https://xpres-jw62.onrender.com";
-let agentData=null;
-let agentToken=null;
-let currentNetwork="MTN";
-
-function showPage(name){
- document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- const page=document.getElementById("page-"+name);
- if(page)page.classList.add("active");
-
- document.querySelectorAll("[data-page]").forEach(b=>{
-  b.classList.toggle("active",b.dataset.page===name);
- });
- window.scrollTo({top:0,behavior:"smooth"});
+function el(id) {
+  return document.getElementById(id);
 }
 
-function toggleMenu(){
- const sidebar=document.getElementById("sidebar");
- if(window.innerWidth>650){
-  sidebar.style.display=sidebar.style.display==="none"?"block":"none";
- }else{
-  showPage("home");
- }
+function message(id, text) {
+  const node = el(id);
+  if (node) node.textContent = text;
 }
 
-function greeting(name){
- const hour=new Date().getHours();
- let time="Good evening";
- if(hour>=5&&hour<12)time="Good morning";
- else if(hour>=12&&hour<17)time="Good afternoon";
- document.getElementById("welcomeText").textContent=
-  time+", "+(name||"Agent")+"!";
- document.getElementById("welcomeSub").textContent=
-  "Welcome back to your XPRES business dashboard.";
- document.getElementById("todayDate").textContent=
-  new Date().toLocaleDateString("en-GH",{
-   weekday:"long",year:"numeric",month:"long",day:"numeric"
+async function api(path, options = {}) {
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {})
+  };
+
+  if (agentToken) {
+    headers.Authorization = "Bearer " + agentToken;
+  }
+
+  const response = await fetch(API + path, {
+    ...options,
+    headers
   });
+
+  let result = {};
+  try {
+    result = await response.json();
+  } catch (_) {}
+
+  if (!response.ok) {
+    throw new Error(result.message || result.error || "Request failed.");
+  }
+
+  return result;
 }
 
-function money(value){
- if(value===null||value===undefined)return "GH₵ —";
- return "GH₵ "+Number(value).toFixed(2);
+function toggleAgentAuth() {
+  const register = el("registerFields");
+  const confirm = el("confirmPasswordField");
+  const registering = register.style.display === "none";
+
+  register.style.display = registering ? "block" : "none";
+  confirm.style.display = registering ? "block" : "none";
+
+  el("authHeading").textContent = registering
+    ? "Create your XPRES agent account"
+    : "Sign in to your agent account";
+
+  el("authSubmit").textContent = registering
+    ? "Register Account"
+    : "Sign In";
+
+  el("authSwitch").textContent = registering
+    ? "Already have an account? Sign In"
+    : "Create Agent Account";
+
+  message("authMessage", "");
 }
 
-function openAgentBuy(network){
- currentNetwork=network;
- document.getElementById("buyNetwork").value=network;
- document.getElementById("agentBuyPanel").style.display="block";
- document.getElementById("buyMessage").textContent=
-  "Select your bundle and enter the recipient number.";
- document.getElementById("agentBuyPanel").scrollIntoView({behavior:"smooth"});
-}
-function closeAgentBuy(){
- document.getElementById("agentBuyPanel").style.display="none";
-}
-function normalizePhone(value){
- let digits=String(value||"").replace(/\D/g,"");
- if(digits.startsWith("233"))digits=digits.slice(3);
- if(digits.length===9)digits="0"+digits;
- return digits;
-}
-function validPhone(value){
- return /^0[235][0-9]{8}$/.test(value);
-}
-function prepareAgentPurchase(){
- const phone=normalizePhone(document.getElementById("buyPhone").value);
- const bundle=document.getElementById("buyBundle").value;
- document.getElementById("buyPhone").value=phone;
- if(!validPhone(phone)){
-  document.getElementById("buyMessage").textContent=
-   "Enter a valid Ghanaian phone number.";
-  return;
- }
- if(!bundle){
-  document.getElementById("buyMessage").textContent=
-   "Select a data bundle first.";
-  return;
- }
- document.getElementById("buyMessage").textContent=
-  "The agent purchase API must be connected before a purchase can be submitted.";
+async function submitAgentAuth() {
+  const registering = el("registerFields").style.display !== "none";
+  const password = el("authPassword").value.trim();
+
+  try {
+    if (!password) throw new Error("Enter your password.");
+
+    el("authSubmit").disabled = true;
+    message("authMessage", "Please wait...");
+
+    if (registering) {
+      const fullName = el("regName").value.trim();
+      const phone = el("regPhone").value.trim();
+      const email = el("regEmail").value.trim();
+      const confirm = el("regConfirm").value.trim();
+
+      if (!fullName || !phone || !email) {
+        throw new Error("Complete all registration fields.");
+      }
+
+      if (password.length < 8) {
+        throw new Error("Password must contain at least 8 characters.");
+      }
+
+      if (password !== confirm) {
+        throw new Error("Passwords do not match.");
+      }
+
+      await api("/api/agents/register", {
+        method: "POST",
+        body: JSON.stringify({
+          fullName,
+          phone,
+          email,
+          password
+        })
+      });
+
+      toggleAgentAuth();
+      el("authLogin").value = email;
+      el("authPassword").value = "";
+      message("authMessage", "Account created. Sign in now.");
+      return;
+    }
+
+    const login = el("authLogin").value.trim();
+    if (!login) throw new Error("Enter your email or phone number.");
+
+    const result = await api("/api/agents/login", {
+      method: "POST",
+      body: JSON.stringify({ login, password })
+    });
+
+    const token = result.token || result.accessToken ||
+      result.data?.token;
+
+    if (!token) {
+      throw new Error("Login response did not contain an access token.");
+    }
+
+    agentToken = token;
+    localStorage.setItem(TOKEN_KEY, token);
+
+    await openDashboard();
+
+  } catch (error) {
+    message("authMessage", error.message);
+  } finally {
+    el("authSubmit").disabled = false;
+  }
 }
 
-function copyStoreLink(){
- const input=document.getElementById("storeLink");
- if(!input.value){
-  document.getElementById("storeMessage").textContent=
-   "Your store link will appear after the backend is connected.";
-  return;
- }
- navigator.clipboard.writeText(input.value)
-  .then(()=>document.getElementById("storeMessage").textContent="Store link copied.")
-  .catch(()=>{input.select();document.execCommand("copy");});
+function showAuth() {
+  el("authScreen").style.display = "flex";
+  document.querySelector(".app").style.display = "none";
+  document.querySelector(".mobile-nav").style.display = "none";
 }
 
-function saveStore(){
- document.getElementById("storeMessage").textContent=
-  "Store saving will be enabled after the XPRES store API is connected.";
-}
-function renderPriceTable(){
- const body=document.getElementById("priceRows");
- body.innerHTML='<tr><td colspan="3" class="empty">Base and selling prices will load from XPRES after backend connection.</td></tr>';
-}
-function savePrices(){
- document.getElementById("priceMessage").textContent=
-  "Price saving will be enabled after the secure XPRES price API is connected.";
-}
-function saveAccount(){
- document.getElementById("accountMessage").textContent=
-  "Account settings will be saved after the XPRES account API is connected.";
-}
-function searchAgentOrders(){
- document.getElementById("ordersRows").innerHTML=
-  '<tr><td colspan="7"><div class="empty">Order search will work after connecting the XPRES orders API.</div></td></tr>';
-}
-function requestWithdrawal(){
- document.getElementById("withdrawMessage").textContent=
-  "Withdrawal requests will be enabled after the XPRES withdrawal API is connected.";
+function showDashboard() {
+  el("authScreen").style.display = "none";
+  document.querySelector(".app").style.display = "block";
+  document.querySelector(".mobile-nav").style.display = "";
 }
 
-/* Logo preview only. Upload storage is a backend task. */
-document.getElementById("accountLogo").addEventListener("change",function(){
- const file=this.files&&this.files[0];
- const preview=document.getElementById("logoPreview");
- preview.innerHTML="";
- if(!file)return;
- if(!file.type.startsWith("image/")){
-  preview.textContent="Please select an image file.";
-  return;
- }
- const img=document.createElement("img");
- img.alt="Logo preview";
- img.style.maxWidth="130px";
- img.style.maxHeight="130px";
- img.style.objectFit="contain";
- img.style.borderRadius="12px";
- img.src=URL.createObjectURL(file);
- preview.appendChild(img);
+async function openDashboard() {
+  try {
+    const profile = await api("/api/agents/me");
+    agentData = profile.agent || profile.data?.agent || profile.data || profile;
+
+    showDashboard();
+
+    const name = agentData.full_name ||
+      agentData.fullName || agentData.name || "Agent";
+
+    greeting(name);
+    el("profileInitial").textContent = name.charAt(0).toUpperCase();
+
+    await Promise.allSettled([
+      loadDashboard(),
+      loadStore(),
+      loadPrices(),
+      searchAgentOrders(),
+      loadWithdrawals()
+    ]);
+
+  } catch (error) {
+    localStorage.removeItem(TOKEN_KEY);
+    agentToken = null;
+    showAuth();
+    message("authMessage", "Please sign in again: " + error.message);
+  }
+}
+
+function logoutAgent() {
+  localStorage.removeItem(TOKEN_KEY);
+  agentToken = null;
+  agentData = null;
+  showAuth();
+  el("authPassword").value = "";
+}
+
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  const page = el("page-" + name);
+  if (page) page.classList.add("active");
+
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.classList.toggle("active", button.dataset.page === name);
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function toggleMenu() {
+  const sidebar = el("sidebar");
+
+  if (window.innerWidth > 650) {
+    sidebar.style.display =
+      sidebar.style.display === "none" ? "block" : "none";
+  } else {
+    showPage("home");
+  }
+}
+
+function greeting(name) {
+  const hour = new Date().getHours();
+
+  let time = "Good evening";
+  if (hour >= 5 && hour < 12) time = "Good morning";
+  else if (hour >= 12 && hour < 17) time = "Good afternoon";
+
+  el("welcomeText").textContent = time + ", " + name + "!";
+  el("welcomeSub").textContent =
+    "Welcome back to your XPRES business dashboard.";
+
+  el("todayDate").textContent =
+    new Date().toLocaleDateString("en-GH", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+}
+
+function money(value) {
+  const number = Number(value);
+  return Number.isFinite(number)
+    ? "GH₵ " + number.toFixed(2)
+    : "GH₵ —";
+}
+
+function valueOf(data, keys, fallback = 0) {
+  for (const key of keys) {
+    if (data && data[key] !== undefined && data[key] !== null) {
+      return data[key];
+    }
+  }
+  return fallback;
+}
+
+async function loadDashboard() {
+  const result = await api("/api/agents/dashboard");
+  const data = result.dashboard || result.data || result;
+
+  el("totalOrders").textContent =
+    valueOf(data, ["total_orders", "totalOrders"], 0);
+
+  el("totalSales").textContent =
+    money(valueOf(data, ["total_sales", "totalSales"], 0));
+
+  el("nextPayout").textContent =
+    money(valueOf(data, ["todayProfit", "today_profit", "today_profit_total"], 0));
+
+  el("withdrawNext").textContent =
+    money(valueOf(data, ["todayProfit", "today_profit"], 0));
+
+  el("withdrawAvailable").textContent =
+    money(valueOf(data, ["availableWithdrawal", "available_withdrawal"], 0));
+
+  el("withdrawPending").textContent =
+    money(valueOf(data, ["pendingWithdrawal", "pending_withdrawal"], 0));
+
+  el("totalCustomers").textContent =
+    valueOf(data, ["total_customers", "totalCustomers"], "—");
+
+  const orders = data.recentOrders || data.recent_orders || [];
+  renderRecentOrders(orders);
+}
+
+function renderRecentOrders(orders) {
+  const body = el("recentOrders");
+
+  if (!orders.length) {
+    body.innerHTML =
+      '<tr><td colspan="4" class="empty">No current orders.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = orders.map(order => `
+    <tr>
+      <td>${safe(order.reference || order.reference_code || "—")}</td>
+      <td>${safe(order.bundle || order.bundle_name || "—")}</td>
+      <td>${money(order.amount || order.selling_price)}</td>
+      <td>${safe(order.delivery_status || order.status || "Pending")}</td>
+    </tr>
+  `).join("");
+}
+
+async function loadStore() {
+  const result = await api("/api/agents/store");
+  const store = result.store || result.data?.store || result.data || result;
+
+  if (store.business_name) el("storeBusiness").value = store.business_name;
+  if (store.agent_name) el("storeAgentName").value = store.agent_name;
+  if (store.support_phone) el("storeSupport").value = store.support_phone;
+  if (store.slug) el("storeSlug").value = store.slug;
+  if (store.description) el("storeDescription").value = store.description;
+
+  if (store.whatsapp_link) el("accountWhatsapp").value = store.whatsapp_link;
+  if (store.announcement) el("accountAnnouncement").value = store.announcement;
+
+  if (store.store_url) el("storeLink").value = store.store_url;
+}
+
+async function saveStore() {
+  try {
+    message("storeMessage", "Saving...");
+
+    const result = await api("/api/agents/store", {
+      method: "PUT",
+      body: JSON.stringify({
+        businessName: el("storeBusiness").value.trim(),
+        agentName: el("storeAgentName").value.trim(),
+        supportPhone: el("storeSupport").value.trim(),
+        description: el("storeDescription").value.trim(),
+        whatsappLink: el("accountWhatsapp").value.trim(),
+        announcement: el("accountAnnouncement").value.trim(),
+        accentColor: "#6b35d8",
+        logoUrl: ""
+      })
+    });
+
+    const store = result.store || result.data?.store || result.data || {};
+    if (store.store_url) el("storeLink").value = store.store_url;
+
+    message("storeMessage", "Store information saved.");
+  } catch (error) {
+    message("storeMessage", error.message);
+  }
+}
+
+function copyStoreLink() {
+  const link = el("storeLink").value;
+
+  if (!link) {
+    message("storeMessage", "Save your store information first.");
+    return;
+  }
+
+  navigator.clipboard.writeText(link)
+    .then(() => message("storeMessage", "Store link copied."))
+    .catch(() => {
+      el("storeLink").select();
+      document.execCommand("copy");
+      message("storeMessage", "Store link copied.");
+    });
+}
+
+async function loadPrices() {
+  const result = await api("/api/agents/prices");
+  priceData = result.prices || result.data?.prices ||
+    result.data || [];
+
+  renderPriceTable();
+}
+
+function renderPriceTable() {
+  const network = el("priceNetwork").value;
+  const rows = priceData.filter(item =>
+    String(item.network).toUpperCase() === network.toUpperCase()
+  );
+
+  if (!rows.length) {
+    el("priceRows").innerHTML =
+      '<tr><td colspan="3" class="empty">No prices available for this network.</td></tr>';
+    return;
+  }
+
+  el("priceRows").innerHTML = rows.map((item, index) => `
+    <tr>
+      <td>${safe(item.bundle)}</td>
+      <td>${money(item.base_price)}</td>
+      <td>
+        <input type="number" min="${Number(item.base_price)}"
+          step="0.01" class="selling-price"
+          data-index="${index}"
+          value="${Number(item.selling_price).toFixed(2)}">
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function savePrices() {
+  try {
+    const network = el("priceNetwork").value;
+    const rows = priceData.filter(item =>
+      String(item.network).toUpperCase() === network.toUpperCase()
+    );
+
+    for (const item of rows) {
+      const input = [...document.querySelectorAll(".selling-price")]
+        .find(node => Number(node.dataset.index) === rows.indexOf(item));
+
+      if (!input) continue;
+
+      const sellingPrice = Number(input.value);
+
+      if (!Number.isFinite(sellingPrice) ||
+          sellingPrice < Number(item.base_price)) {
+        throw new Error("Selling price cannot be below the base price.");
+      }
+
+      await api("/api/agents/prices", {
+        method: "PUT",
+        body: JSON.stringify({
+          network,
+          bundle: item.bundle,
+          sellingPrice
+        })
+      });
+    }
+
+    message("priceMessage", "Selling prices saved successfully.");
+    await loadPrices();
+
+  } catch (error) {
+    message("priceMessage", error.message);
+  }
+}
+
+async function saveAccount() {
+  try {
+    message("accountMessage", "Saving account settings...");
+
+    await api("/api/agents/store", {
+      method: "PUT",
+      body: JSON.stringify({
+        businessName: el("storeBusiness").value.trim(),
+        agentName: el("storeAgentName").value.trim(),
+        supportPhone: el("accountSupport").value.trim() ||
+          el("storeSupport").value.trim(),
+        description: el("storeDescription").value.trim(),
+        whatsappLink: el("accountWhatsapp").value.trim(),
+        announcement: el("accountAnnouncement").value.trim(),
+        accentColor: selectedAccent,
+        logoUrl: ""
+      })
+    });
+
+    message("accountMessage", "Account settings saved.");
+  } catch (error) {
+    message("accountMessage", error.message);
+  }
+}
+
+let selectedAccent = "#6b35d8";
+
+document.querySelectorAll(".colour-dot").forEach(button => {
+  button.addEventListener("click", () => {
+    selectedAccent = button.style.backgroundColor;
+    document.querySelectorAll(".colour-dot").forEach(dot => {
+      dot.style.outline = "none";
+    });
+    button.style.outline = "3px solid var(--text)";
+  });
 });
 
-/* Initial presentation. Real agent information will come from login. */
-greeting("Agent");
-document.getElementById("profileInitial").textContent="A";
-renderPriceTable();
-</script>
+async function searchAgentOrders() {
+  try {
+    const search = encodeURIComponent(el("orderSearch").value.trim());
+    const result = await api("/api/agents/orders?search=" + search);
+    const orders = result.orders || result.data?.orders ||
+      result.data || [];
+
+    if (!orders.length) {
+      el("ordersRows").innerHTML =
+        '<tr><td colspan="7" class="empty">No orders found.</td></tr>';
+      return;
+    }
+
+    el("ordersRows").innerHTML = orders.map(order => `
+      <tr>
+        <td>${safe(order.reference || order.reference_code || "—")}</td>
+        <td>${safe(order.phone || order.phone_number || "—")}</td>
+        <td>${safe(order.network || "—")}</td>
+        <td>${safe(order.bundle || order.bundle_name || "—")}</td>
+        <td>${money(order.amount || order.selling_price)}</td>
+        <td>${safe(order.payment_status || "—")}</td>
+        <td>${safe(order.delivery_status || "—")}</td>
+      </tr>
+    `).join("");
+
+  } catch (error) {
+    el("ordersRows").innerHTML =
+      '<tr><td colspan="7">' + safe(error.message) + '</td></tr>';
+  }
+}
+
+async function loadWithdrawals() {
+  const result = await api("/api/agents/withdrawals");
+  const rows = result.withdrawals || result.data?.withdrawals ||
+    result.data || [];
+
+  if (!rows.length) {
+    el("withdrawRows").innerHTML =
+      '<tr><td colspan="4" class="empty">No withdrawal records yet.</td></tr>';
+    return;
+  }
+
+  el("withdrawRows").innerHTML = rows.map(row => `
+    <tr>
+      <td>${safe(row.created_at || row.date || "—")}</td>
+      <td>${money(row.amount)}</td>
+      <td>${safe(row.momo_phone || row.phone || "—")}</td>
+      <td>${safe(row.status || "Pending")}</td>
+    </tr>
+  `).join("");
+}
+
+async function requestWithdrawal() {
+  try {
+    const amount = Number(el("withdrawAmount").value);
+    const phone = normalizePhone(el("withdrawPhone").value);
+    const name = el("withdrawName").value.trim();
+    const network = el("withdrawNetwork").value;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new Error("Enter a valid withdrawal amount.");
+    }
+
+    if (!validPhone(phone)) {
+      throw new Error("Enter a valid Ghanaian MoMo number.");
+    }
+
+    if (!name || !network) {
+      throw new Error("Complete your MoMo account details.");
+    }
+
+    message("withdrawMessage", "Submitting withdrawal request...");
+
+    await api("/api/agents/withdrawals", {
+      method: "POST",
+      body: JSON.stringify({
+        amount,
+        momoPhone: phone,
+        momoName: name,
+        momoNetwork: network
+      })
+    });
+
+    message("withdrawMessage", "Withdrawal request submitted.");
+    el("withdrawAmount").value = "";
+
+    await Promise.all([
+      loadWithdrawals(),
+      loadDashboard()
+    ]);
+
+  } catch (error) {
+    message("withdrawMessage", error.message);
+  }
+}
+
+function normalizePhone(value) {
+  let digits = String(value || "").replace(/\D/g, "");
+  if (digits.startsWith("233")) digits = digits.slice(3);
+  if (digits.length === 9) digits = "0" + digits;
+  return digits;
+}
+
+function validPhone(value) {
+  return /^0[235][0-9]{8}$/.test(value);
+}
+
+function openAgentBuy(network) {
+  currentNetwork = network;
+  el("buyNetwork").value = network;
+  el("agentBuyPanel").style.display = "block";
+  message("buyMessage", "Select your bundle and recipient number.");
+  el("agentBuyPanel").scrollIntoView({ behavior: "smooth" });
+}
+
+function closeAgentBuy() {
+  el("agentBuyPanel").style.display = "none";
+}
+
+function prepareAgentPurchase() {
+  const phone = normalizePhone(el("buyPhone").value);
+  const bundle = el("buyBundle").value;
+
+  if (!validPhone(phone)) {
+    message("buyMessage", "Enter a valid Ghanaian phone number.");
+    return;
+  }
+
+  if (!bundle) {
+    message("buyMessage", "Select a data bundle first.");
+    return;
+  }
+
+  message(
+    "buyMessage",
+    "Agent purchase checkout is not yet available. No payment has been taken."
+  );
+}
+
+function safe(value) {
+  return String(value ?? "—").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+el("accountLogo").addEventListener("change", function () {
+  const file = this.files && this.files[0];
+  const preview = el("logoPreview");
+  preview.innerHTML = "";
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    preview.textContent = "Please select an image file.";
+    return;
+  }
+
+  const img = document.createElement("img");
+  img.alt = "Logo preview";
+  img.style.maxWidth = "130px";
+  img.style.maxHeight = "130px";
+  img.style.objectFit = "contain";
+  img.style.borderRadius = "12px";
+  img.src = URL.createObjectURL(file);
+  preview.appendChild(img);
+});
+
+async function startAgentApp() {
+  if (!agentToken) {
+    showAuth();
+    return;
+  }
+
+  await openDashboard();
+}
+
+startAgentApp();
+            </script>
 </body>
 </html>
