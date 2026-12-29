@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XPRES | Agent Registration</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#0c1020;
+  color:#fff;
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.container{
+  width:100%;
+  max-width:440px;
+  background:#171d32;
+  border:1px solid #303957;
+  border-radius:20px;
+  padding:28px;
+}
+.logo{
+  color:#a879ff;
+  font-size:29px;
+  font-weight:900;
+  text-align:center;
+}
+.subtitle{
+  text-align:center;
+  color:#aeb8d0;
+  margin:10px 0 25px;
+}
+h2{margin-bottom:8px}
+label{
+  display:block;
+  margin:15px 0 7px;
+  font-size:14px;
+}
+input{
+  width:100%;
+  padding:14px;
+  border:1px solid #3a4564;
+  border-radius:9px;
+  background:#0d1428;
+  color:white;
+  outline:none;
+  font-size:15px;
+}
+input:focus{border-color:#a879ff}
+button{
+  width:100%;
+  padding:15px;
+  margin-top:22px;
+  border:0;
+  border-radius:9px;
+  background:#864bea;
+  color:white;
+  font-weight:bold;
+  font-size:15px;
+  cursor:pointer;
+}
+button:disabled{opacity:.6}
+.message{
+  margin-top:15px;
+  font-size:14px;
+  text-align:center;
+  line-height:1.5;
+}
+.login{
+  text-align:center;
+  margin-top:22px;
+  color:#aeb8d0;
+  font-size:14px;
+}
+a{color:#b78aff;text-decoration:none}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <div class="logo">XPRES</div>
+  <p class="subtitle">Become an XPRES Business Partner</p>
+
+  <h2>Create Agent Account</h2>
+  <p style="color:#aeb8d0;font-size:14px">
+    Enter your details to register as an XPRES agent.
+  </p>
+
+  <form id="registerForm">
+
+    <label for="fullName">Full name</label>
+    <input id="fullName" type="text"
+      placeholder="Enter your full name" required>
+
+    <label for="phone">Phone number</label>
+    <input id="phone" type="tel"
+      placeholder="0241234567" required>
+
+    <label for="email">Email address</label>
+    <input id="email" type="email"
+      placeholder="Enter your email address" required>
+
+    <label for="password">Password</label>
+    <input id="password" type="password"
+      placeholder="Minimum 8 characters"
+      minlength="8" required>
+
+    <label for="confirmPassword">Confirm password</label>
+    <input id="confirmPassword" type="password"
+      placeholder="Enter password again"
+      minlength="8" required>
+
+    <button id="registerButton" type="submit">
+      CREATE ACCOUNT
+    </button>
+
+  </form>
+
+  <div id="message" class="message"></div>
+
+  <div class="login">
+    Already have an account?
+    <a href="agent-login.html">Sign in</a>
+  </div>
+
+</div>
+
+<script>
+const API = "https://xpres-jw62.onrender.com";
+
+const form = document.getElementById("registerForm");
+const button = document.getElementById("registerButton");
+const messageBox = document.getElementById("message");
+
+function showMessage(text, success=false){
+  messageBox.textContent = text;
+  messageBox.style.color = success ? "#55e6a5" : "#ff7777";
+}
+
+function normalizePhone(value){
+  let digits = value.replace(/\D/g,"");
+
+  if(digits.startsWith("233")){
+    digits = digits.slice(3);
+  }
+
+  if(digits.length === 9){
+    digits = "0" + digits;
+  }
+
+  return digits;
+}
+
+function validPhone(value){
+  return /^0[235][0-9]{8}$/.test(value);
+}
+
+form.addEventListener("submit", async function(event){
+  event.preventDefault();
+
+  const fullName =
+    document.getElementById("fullName").value.trim();
+
+  const phone =
+    normalizePhone(document.getElementById("phone").value);
+
+  const email =
+    document.getElementById("email").value.trim().toLowerCase();
+
+  const password =
+    document.getElementById("password").value;
+
+  const confirmPassword =
+    document.getElementById("confirmPassword").value;
+
+  if(fullName.length < 2){
+    showMessage("Enter your full name.");
+    return;
+  }
+
+  if(!validPhone(phone)){
+    showMessage("Enter a valid Ghanaian phone number.");
+    return;
+  }
+
+  if(password.length < 8){
+    showMessage("Password must contain at least 8 characters.");
+    return;
+  }
+
+  if(password !== confirmPassword){
+    showMessage("Your passwords do not match.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "CREATING ACCOUNT...";
+  showMessage("Please wait while your account is created.",true);
+
+  try{
+    const response = await fetch(API + "/agents/register",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        fullName:fullName,
+        businessName:fullName + "'s Store",
+        phone:phone,
+        email:email,
+        password:password,
+        storeDescription:""
+      })
+    });
+
+    const data = await response.json();
+
+    if(!response.ok || !data.success){
+      throw new Error(data.message || "Registration failed.");
+    }
+
+    sessionStorage.setItem("xpres_agent_email",email);
+
+    showMessage(
+      "Registration successful! Redirecting to sign in...",
+      true
+    );
+
+    setTimeout(function(){
+      window.location.href = "agent-login.html";
+    },1200);
+
+  }catch(error){
+    showMessage(error.message);
+    button.disabled = false;
+    button.textContent = "CREATE ACCOUNT";
+  }
+});
+</script>
+
+</body>
+</html>
