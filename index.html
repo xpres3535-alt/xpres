@@ -603,6 +603,134 @@ a{color:var(--purple)}
   height:21px;
   flex-shrink:0;
 }
+  /* ATTRACTIVE XPRES PURCHASE POP-UP */
+
+.modal-bg{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:100;
+  background:rgba(0,0,0,.72);
+  backdrop-filter:blur(7px);
+  justify-content:center;
+  align-items:center;
+  padding:18px;
+}
+
+.modal-bg.show{
+  display:flex;
+  animation:modalFade .2s ease;
+}
+
+.purchase-modal{
+  width:100%;
+  max-width:430px;
+  max-height:85vh;
+  overflow-y:auto;
+  padding:23px 19px;
+  border-radius:23px;
+  border:1px solid var(--border);
+  background:var(--card);
+  box-shadow:0 20px 65px #0005;
+  animation:modalPop .25s ease;
+}
+
+.purchase-heading{
+  text-align:center;
+  padding:5px 0 15px;
+}
+
+.purchase-heading span{
+  display:inline-block;
+  color:#8b55e8;
+  font-weight:900;
+  font-size:13px;
+  letter-spacing:3px;
+}
+
+.purchase-heading h2{
+  margin:9px 0 5px;
+  font-size:22px;
+  color:var(--text);
+}
+
+.purchase-heading p{
+  margin:0;
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.5;
+}
+
+.selected-bundle{
+  padding:15px;
+  text-align:center;
+  font-size:15px;
+  font-weight:900;
+  border-radius:13px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  margin:10px 0 18px;
+}
+
+.purchase-phone-row{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.purchase-phone-row input{
+  flex:1;
+  min-width:0;
+  height:49px;
+  font-size:16px;
+}
+
+.verify-small{
+  flex-shrink:0;
+  border:0;
+  border-radius:9px;
+  padding:0 13px;
+  height:42px;
+  background:#16834b;
+  color:white;
+  font-size:10px;
+  font-weight:900;
+}
+
+.verify-small:disabled{
+  opacity:.6;
+}
+
+.payment-button{
+  min-height:51px;
+  margin-top:15px;
+  background:linear-gradient(135deg,#4010c9,#251078);
+  color:white;
+  font-size:13px;
+  letter-spacing:.3px;
+  box-shadow:0 7px 18px #4010c933;
+}
+
+.payment-button:disabled{
+  opacity:.45;
+  box-shadow:none;
+}
+
+@keyframes modalFade{
+  from{opacity:0}
+  to{opacity:1}
+}
+
+@keyframes modalPop{
+  from{transform:translateY(18px) scale(.96)}
+  to{transform:translateY(0) scale(1)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .modal-bg.show,.purchase-modal{
+    animation:none;
+  }
+       }
 </style>
 </head>
 
@@ -870,22 +998,52 @@ EMAIL XPRES
   </span>
   <span class="contact-label">Call XPRES Support</span>
 </a>
-<!-- PURCHASE MODAL -->
+<!-- XPRES PURCHASE POP-UP -->
 <div class="modal-bg" id="purchaseModal">
-<div class="modal">
-<button class="close" onclick="closePurchase()">✕</button>
-<h2>Complete Your Purchase</h2>
-<div class="result" id="selectedBundle"></div>
+  <div class="modal purchase-modal">
 
-<div class="field">
-<label>Recipient phone number</label>
-<input id="purchasePhone" maxlength="10" inputmode="numeric" placeholder="0241234567">
-</div>
+    <button class="close" onclick="closePurchase()">✕</button>
 
-<button class="primary" onclick="verifyPurchaseNumber()">VERIFY NUMBER</button>
-<div id="purchaseMessage" class="status"></div>
-<button class="primary" id="payButton" disabled onclick="startPayment()">CONTINUE TO PAYMENT</button>
-</div>
+    <div class="purchase-heading">
+      <span>XPRES</span>
+      <h2>Complete Your Purchase</h2>
+      <p>Enter the number that should receive your data.</p>
+    </div>
+
+    <div class="result selected-bundle" id="selectedBundle"></div>
+
+    <div class="field">
+      <label>Recipient phone number</label>
+
+      <div class="purchase-phone-row">
+        <input
+          id="purchasePhone"
+          type="tel"
+          inputmode="tel"
+          placeholder="0241234567"
+          autocomplete="tel"
+        >
+
+        <button
+          class="verify-small"
+          id="verifyPurchaseButton"
+          onclick="verifyPurchaseNumber()">
+          VERIFY
+        </button>
+      </div>
+    </div>
+
+    <div id="purchaseMessage" class="status"></div>
+
+    <button
+      class="primary payment-button"
+      id="payButton"
+      disabled
+      onclick="startPayment()">
+      CONTINUE TO PAYMENT
+    </button>
+
+  </div>
 </div>
 
 <script>
@@ -993,33 +1151,6 @@ const textColor=network==="MTN"?"#171717":"#ffffff";
       BUY
     </button>
   </div>
-
-  <div class="buy-details" id="details-${gb}">
-    <label>Recipient phone number</label>
-
-    <div class="phone-verify-row">
-      <input
-        id="phone-${gb}"
-        type="tel"
-        inputmode="tel"
-        placeholder="0241234567"
-        autocomplete="tel"
-      >
-      <button class="verify-small"
-        onclick="verifyPackageNumber(${gb},${p})">
-        VERIFY
-      </button>
-    </div>
-
-    <div id="message-${gb}" class="status"></div>
-
-    <button class="primary"
-      id="pay-${gb}"
-      disabled
-      onclick="payForPackage(${gb},${p})">
-      CONTINUE TO PAYMENT
-    </button>
-  </div>
 </article>
 `).join("")||"<p>No bundles found.</p>";
 }
@@ -1047,8 +1178,9 @@ render();
 $("search").addEventListener("input",render);
 $("filter").addEventListener("change",render);
 
-/* PURCHASE */
-let expandedPackage=null;
+/* PURCHASE POP-UP */
+
+let numberVerified=false;
 
 $("grid").addEventListener("click",e=>{
   const b=e.target.closest("[data-gb]");
@@ -1057,20 +1189,19 @@ $("grid").addEventListener("click",e=>{
   const gb=Number(b.dataset.gb);
   const price=Number(b.dataset.price);
 
-  const previous=$("grid").querySelector(".buy-details.open");
-  if(previous)previous.classList.remove("open");
+  chosen={network,gb,price,phone:null};
+  numberVerified=false;
 
-  if(expandedPackage===gb){
-    expandedPackage=null;
-    return;
-  }
+  $("selectedBundle").textContent=
+    networkName(network)+" "+gb+"GB — GH₵ "+price.toFixed(2);
 
-  expandedPackage=gb;
+  $("purchasePhone").value="";
+  $("payButton").disabled=true;
+  $("payButton").textContent="CONTINUE TO PAYMENT";
 
-  const details=$("details-"+gb);
-  details.classList.add("open");
+  clearMessage("purchaseMessage");
 
-  chosen={network,gb,price};
+  $("purchaseModal").classList.add("show");
 });
 
 function closePurchase(){
@@ -1095,31 +1226,44 @@ function validGhanaPhone(value){
   return /^0[235][0-9]{8}$/.test(value);
 }
 
-async function verifyPackageNumber(gb,price){
-  const input=$("phone-"+gb);
+async function verifyPurchaseNumber(){
+
+  if(!chosen)return;
+
+  const input=$("purchasePhone");
   const phone=normalizeGhanaPhone(input.value);
 
   input.value=phone;
 
   if(!validGhanaPhone(phone)){
-    message("message-"+gb,
-      "Enter a valid Ghanaian number.",
-      "error");
+    numberVerified=false;
+    $("payButton").disabled=true;
+
+    message(
+      "purchaseMessage",
+      "Enter a valid Ghanaian phone number.",
+      "error"
+    );
     return;
   }
 
-  const verifyButton=$("details-"+gb).querySelector(".verify-small");
+  const verifyButton=$("verifyPurchaseButton");
+
   verifyButton.disabled=true;
   verifyButton.textContent="...";
 
+  $("payButton").disabled=true;
+  numberVerified=false;
+
   try{
+
     const r=await fetch(API+"/api/datamart/verify-number",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         phoneNumber:phone,
-        network:network==="MTN"?"YELLO":
-                network==="Telecel"?"TELECEL":"AT_PREMIUM"
+        network:chosen.network==="MTN"?"YELLO":
+                chosen.network==="Telecel"?"TELECEL":"AT_PREMIUM"
       })
     });
 
@@ -1130,53 +1274,73 @@ async function verifyPackageNumber(gb,price){
     }
 
     numberVerified=true;
-    chosen={network,gb,price,phone};
+    chosen.phone=phone;
 
-    $("pay-"+gb).disabled=false;
+    $("payButton").disabled=false;
 
-    message("message-"+gb,
-      "Number verified successfully.",
-      "success");
+    message(
+      "purchaseMessage",
+      "✓ Number verified successfully.",
+      "success"
+    );
 
   }catch(e){
+
     numberVerified=false;
-    $("pay-"+gb).disabled=true;
-    message("message-"+gb,e.message,"error");
+    chosen.phone=null;
+    $("payButton").disabled=true;
+
+    message("purchaseMessage",e.message,"error");
 
   }finally{
+
     verifyButton.disabled=false;
     verifyButton.textContent="VERIFY";
+
   }
 }
 
-async function payForPackage(gb,price){
-  const input=$("phone-"+gb);
-  const phone=normalizeGhanaPhone(input.value);
+$("purchasePhone").addEventListener("input",()=>{
+  numberVerified=false;
 
-  input.value=phone;
+  if(chosen)chosen.phone=null;
 
-  if(!validGhanaPhone(phone)){
-    message("message-"+gb,"Enter a valid Ghanaian number.","error");
+  $("payButton").disabled=true;
+  clearMessage("purchaseMessage");
+});
+
+async function startPayment(){
+
+  if(!chosen||!numberVerified)return;
+
+  const phone=normalizeGhanaPhone(
+    $("purchasePhone").value
+  );
+
+  if(!validGhanaPhone(phone)||chosen.phone!==phone){
+    numberVerified=false;
+    $("payButton").disabled=true;
+
+    message(
+      "purchaseMessage",
+      "Please verify your phone number again.",
+      "error"
+    );
     return;
   }
 
-  if(!chosen||chosen.gb!==gb||chosen.phone!==phone){
-    message("message-"+gb,"Please verify this number again.","error");
-    $("pay-"+gb).disabled=true;
-    return;
-  }
-
-  $("pay-"+gb).disabled=true;
-  $("pay-"+gb).textContent="CONNECTING...";
+  $("payButton").disabled=true;
+  $("payButton").textContent="CONNECTING...";
 
   try{
+
     const r=await fetch(API+"/api/payments/initialize",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({
         phone,
-        network:networkName(network),
-        bundle:gb+"GB",
+        network:networkName(chosen.network),
+        bundle:chosen.gb+"GB",
         customerType:"direct"
       })
     });
@@ -1190,9 +1354,12 @@ async function payForPackage(gb,price){
     location.href=d.authorization_url;
 
   }catch(e){
-    message("message-"+gb,e.message,"error");
-    $("pay-"+gb).disabled=false;
-    $("pay-"+gb).textContent="CONTINUE TO PAYMENT";
+
+    message("purchaseMessage",e.message,"error");
+
+    $("payButton").disabled=false;
+    $("payButton").textContent="CONTINUE TO PAYMENT";
+
   }
       }
 
