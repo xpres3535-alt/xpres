@@ -674,7 +674,7 @@ function hashAgentPassword(password, salt) {
 async function createAgentToken(agent) {
   const secret = process.env.AGENT_TOKEN_SECRET;
 
-  if (!secret) {
+  if (!secret || secret.length < 32) {
     throw new Error("AGENT_TOKEN_SECRET is not configured");
   }
 
