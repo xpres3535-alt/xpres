@@ -93,6 +93,7 @@ app.post("/api/datamart/verify-number", async (req, res) => {
       `${DATAMART_API_URL}/developer/verify-number`,
       {
         method: "POST",
+signal: AbortSignal.timeout(10000),
         headers: {
           "X-API-Key": DATAMART_API_KEY,
           "Content-Type": "application/json"
