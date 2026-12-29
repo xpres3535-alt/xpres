@@ -87,7 +87,7 @@ app.post("/api/datamart/verify-number", (req, res) => {
     message: "Phone number verified"
   });
 });
-});
+
 
 // Generate a unique reference and email alias
 function createPaymentIdentity(phone) {
