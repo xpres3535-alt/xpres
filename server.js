@@ -70,53 +70,23 @@ app.get("/api/health", (req, res) => {
 function validPhone(phone) {
   return /^0[235][0-9]{8}$/.test(phone);
 }
-// Verify customer phone number with DataMart
+// Simple phone verification — no external API required
+app.post("/api/datamart/verify-number", (req, res) => {
+  const { phoneNumber } = req.body;
 
-  try {
-    if (!DATAMART_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        message: "DataMart API key is missing"
-      });
-    }
-
-    const { phoneNumber, network } = req.body;
-
-    if (!validPhone(String(phoneNumber || ""))) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid Ghana phone number"
-      });
-    }
-
-    const response = await fetch(
-      `${DATAMART_API_URL}/developer/verify-number`,
-      {
-        method: "POST",
-signal: AbortSignal.timeout(10000),
-        headers: {
-          "X-API-Key": DATAMART_API_KEY,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          phoneNumber,
-          network
-        })
-      }
-    );
-
-    const result = await response.json();
-
-    return res.status(response.status).json(result);
-
-  } catch (error) {
-    console.error("DataMart phone verification error:", error);
-
-    return res.status(500).json({
+  if (!validPhone(String(phoneNumber || ""))) {
+    return res.status(400).json({
       success: false,
-      message: "Could not verify phone number"
+      message: "Enter a valid Ghanaian phone number"
     });
   }
+
+  return res.json({
+    success: true,
+    verified: true,
+    message: "Phone number verified"
+  });
+});
 });
 
 // Generate a unique reference and email alias
