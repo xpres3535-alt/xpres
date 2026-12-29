@@ -207,7 +207,7 @@ form.addEventListener("submit", async function(event){
   showMessage("Please wait while your account is created.",true);
 
   try{
-    const response = await fetch(API + "/agents/register",{
+    const response = await fetch(API + "/api/agents/register",{
       method:"POST",
       headers:{
         "Content-Type":"application/json"
