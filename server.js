@@ -11,7 +11,7 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }
 });
-const DATAMART_API_URL = "https://api.datamartgh.shop/api";
+const DATAMART_API_URL = "https://api.datamartgh.shop/api/developer";
 
 const DATAMART_API_KEY = process.env.DATAMART_API_KEY;
 async function setupDatabase() {
@@ -289,16 +289,17 @@ async function purchaseDataMartOrder(order) {
     {
       method: "POST",
       headers: {
-        "X-API-Key": DATAMART_API_KEY,
-        "Content-Type": "application/json",
-        "X-Idempotency-Key": order.reference
-      },
+  "X-API-Key": DATAMART_API_KEY,
+  "X-API-Secret": process.env.DATAMART_API_SECRET,
+  "Content-Type": "application/json",
+  "X-Idempotency-Key": order.reference
+},
       body: JSON.stringify({
         phoneNumber: order.phone,
         network: order.network,
         capacity: Number(order.bundle.replace(/GB/i, "")),
         gateway: "wallet",
-        ref: order.reference
+        ref: `sam-${order.reference}`
       })
     }
   );
