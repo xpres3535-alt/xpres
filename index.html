@@ -939,19 +939,18 @@ async function startPayment(){
 
   const button = $("payButton");
   button.disabled = true;
-  button.textContent = "STARTING PAYMENT...";
+  button.textContent = "OPENING PAYSTACK CHECKOUT...";
 
   try {
     const response = await fetch(API + "/api/payments/initialize", {
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify({
-        phone: phone,
-        paymentPhone: phone,
-        paymentNetwork: networkName(chosen.network).toUpperCase(),
+        phone,
         network: networkName(chosen.network),
         bundle: chosen.gb + "GB",
-        customerType: "direct"
+        customerType: "direct",
+        callback_url: new URL("success.html", window.location.href).href
       })
     });
 
@@ -961,15 +960,11 @@ async function startPayment(){
       throw new Error(data.message || "Payment initialization failed");
     }
 
-    if(!data.reference){
-      throw new Error("Payment reference was not returned.");
+    if(!data.authorization_url){
+      throw new Error("Paystack Checkout link was not returned.");
     }
 
-    // Open XPRES confirmation page.
-    // It will automatically check payment status.
-    window.location.href =
-      "success.html?reference=" +
-      encodeURIComponent(data.reference);
+    window.location.href = data.authorization_url;
 
   } catch(error) {
     message("purchaseMessage", error.message, "error");
