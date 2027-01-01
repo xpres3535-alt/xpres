@@ -322,6 +322,96 @@ async function purchaseDataMartOrder(order) {
 
   return result;
 }
+
+// CHECK AND SYNCHRONIZE LATEST DATAMART ORDER STATUS
+async function syncDataMartOrder(reference) {
+  const saved = await pool.query(
+    `SELECT reference, datamart_reference, delivery_status
+     FROM payments
+     WHERE reference = $1`,
+    [reference]
+  );
+
+  if (!saved.rows.length) return;
+
+  const order = saved.rows[0];
+
+  if (!order.datamart_reference) return;
+
+  if (order.delivery_status === "delivered") return;
+
+  const response = await fetch(
+    `${DATAMART_API_URL}/order-status/${encodeURIComponent(order.datamart_reference)}`,
+    {
+      method: "GET",
+      headers: {
+        "X-API-Key": DATAMART_API_KEY,
+        "Content-Type": "application/json"
+      }
+    }
+  );
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok || result.status !== "success" || !result.data) {
+    throw new Error(
+      result.message || "Could not retrieve DataMart order status"
+    );
+  }
+
+  const providerStatus = String(
+    result.data.orderStatus || ""
+  ).toLowerCase();
+
+  const statusMap = {
+    pending: "pending",
+    waiting: "pending",
+    processing: "processing",
+    completed: "delivered",
+    failed: "failed",
+    refunded: "failed"
+  };
+
+  const deliveryStatus =
+    statusMap[providerStatus] || order.delivery_status;
+
+  const notes = {
+    pending: "DataMart has received your order. It is waiting to be processed.",
+    waiting: "Your order is waiting in DataMart's delivery queue.",
+    processing: "DataMart is processing your data order.",
+    completed: "Your data bundle has been delivered.",
+    failed: "DataMart reports that delivery failed. Please contact XPRES support.",
+    refunded: "DataMart reports that this order was refunded. Please contact XPRES support."
+  };
+
+  await pool.query(
+    `UPDATE payments
+     SET delivery_status = $1,
+         delivered_at = CASE
+           WHEN $1 = 'delivered'
+           THEN COALESCE($2::timestamptz, NOW())
+           ELSE NULL
+         END,
+         delivery_note = $3,
+         datamart_response = $4
+     WHERE reference = $5`,
+    [
+      deliveryStatus,
+      result.data.updatedAt || null,
+      notes[providerStatus] ||
+        "Your order status is being checked.",
+      JSON.stringify(result),
+      reference
+    ]
+  );
+
+  console.log(
+    "XPRES DataMart status synchronized:",
+    reference,
+    providerStatus
+  );
+}
+
 // Safely process one paid order through DataMart
 async function deliverPaidOrder(reference, transaction) {
   const client = await pool.connect();
@@ -418,8 +508,9 @@ async function deliverPaidOrder(reference, transaction) {
    WHERE reference = $5`,
   [
     deliveryStatus,
-    result.data?.orderReference ||
-      result.data?.purchaseId || null,
+    result.data?.reference ||
+result.data?.orderReference ||
+result.data?.purchaseId || null,
     JSON.stringify(result),
     deliveryStatus === "delivered"
       ? "Your data bundle has been delivered."
@@ -571,6 +662,28 @@ return res.json({
 // ============================================
 
 async function findCustomerOrders(phone) {
+    const pendingOrders = await pool.query(
+    `SELECT reference
+     FROM payments
+     WHERE phone = $1
+       AND datamart_reference IS NOT NULL
+       AND delivery_status <> 'delivered'
+     ORDER BY created_at DESC
+     LIMIT 100`,
+    [phone]
+  );
+
+  for (const order of pendingOrders.rows) {
+    try {
+      await syncDataMartOrder(order.reference);
+    } catch (error) {
+      console.error(
+        "DataMart status refresh failed:",
+        order.reference,
+        error.message
+      );
+    }
+  }
   const result = await pool.query(
     `SELECT
        reference,
