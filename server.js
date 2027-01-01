@@ -384,11 +384,11 @@ async function syncDataMartOrder(reference) {
     refunded: "DataMart reports that this order was refunded. Please contact XPRES support."
   };
 
-  await pool.query(
+    await pool.query(
     `UPDATE payments
-     SET delivery_status = $1,
+     SET delivery_status = $1::varchar,
          delivered_at = CASE
-           WHEN $1::text = 'delivered'
+           WHEN $1::varchar = 'delivered'
            THEN COALESCE($2::timestamptz, NOW())
            ELSE NULL
          END,
