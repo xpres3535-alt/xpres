@@ -206,7 +206,11 @@ app.post("/api/payments/initialize", async (req, res) => {
 );
 
   
-    const paymentPhone = String(req.body.paymentPhone || phone).trim();
+    
+    const paymentPhone = String(
+      req.body.paymentPhone || phone
+    ).trim();
+
     const paymentNetwork = String(
       req.body.paymentNetwork || selectedNetwork
     ).toUpperCase();
@@ -222,14 +226,14 @@ app.post("/api/payments/initialize", async (req, res) => {
     if (!validPhone(paymentPhone)) {
       return res.status(400).json({
         success: false,
-        message: "Enter a valid payment phone number"
+        message: "Enter a valid Mobile Money number."
       });
     }
 
     if (!provider) {
       return res.status(400).json({
         success: false,
-        message: "Unsupported Mobile Money provider"
+        message: "Unsupported Mobile Money network."
       });
     }
 
@@ -246,8 +250,8 @@ app.post("/api/payments/initialize", async (req, res) => {
         platform: "XPRES",
         customer_phone: phone,
         payment_phone: paymentPhone,
-        network,
-        bundle,
+        network: selectedNetwork,
+        bundle: selectedBundle,
         customer_type: customerType || "direct",
         agent_id: agentId || null
       }
@@ -267,26 +271,31 @@ app.post("/api/payments/initialize", async (req, res) => {
 
     const result = await response.json().catch(() => ({}));
 
-    if (!response.ok || !result.status) {
-      throw new Error(
-        result.message || "Mobile Money charge failed"
-      );
+    if (!response.ok || !result.status || !result.data) {
+      console.error("XPRES MoMo charge error:", result);
+
+      return res.status(400).json({
+        success: false,
+        message: result.message ||
+          "Unable to start Mobile Money payment."
+      });
     }
 
     console.log(
-      "XPRES Mobile Money charge:",
+      "XPRES Direct MoMo:",
       reference,
-      result.data?.status,
+      result.data.status,
       provider
     );
 
     return res.json({
       success: true,
       reference,
-      payment_status: result.data?.status,
-      display_text: result.data?.display_text ||
-        "Please approve the payment on your phone."
+      payment_status: result.data.status,
+      display_text: result.data.display_text ||
+        "Approve the payment request on your phone."
     });
+
   
 
   } catch (error) {
