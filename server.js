@@ -40,7 +40,9 @@ await pool.query(`
   ALTER TABLE payments
   ADD COLUMN IF NOT EXISTS delivery_status VARCHAR(30) DEFAULT 'not_started',
   ADD COLUMN IF NOT EXISTS datamart_reference TEXT,
-  ADD COLUMN IF NOT EXISTS datamart_response JSONB
+  ADD COLUMN IF NOT EXISTS datamart_response JSONB,
+  ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS delivery_note TEXT
 `);
   console.log("XPRES payments table is ready");
 console.log("XPRES DataMart delivery columns are ready");
@@ -404,19 +406,31 @@ async function deliverPaidOrder(reference, transaction) {
         : "pending";
 
     await pool.query(
-      `UPDATE payments
-       SET delivery_status = $1,
-           datamart_reference = $2,
-           datamart_response = $3
-       WHERE reference = $4`,
-      [
-        deliveryStatus,
-        result.data?.orderReference ||
-          result.data?.purchaseId || null,
-        JSON.stringify(result),
-        reference
-      ]
-    );
+  `UPDATE payments
+   SET delivery_status = $1,
+       datamart_reference = $2,
+       datamart_response = $3,
+       delivered_at = CASE
+         WHEN $1 = 'delivered' THEN NOW()
+         ELSE NULL
+       END,
+       delivery_note = $4
+   WHERE reference = $5`,
+  [
+    deliveryStatus,
+    result.data?.orderReference ||
+      result.data?.purchaseId || null,
+    JSON.stringify(result),
+    deliveryStatus === "delivered"
+      ? "Your data bundle has been delivered."
+      : String(
+          result.message ||
+          result.data?.message ||
+          "Your order is still being processed by the network."
+        ),
+    reference
+  ]
+);
 
     console.log(
   "XPRES DataMart FULL RESPONSE:",
@@ -441,16 +455,18 @@ console.log(
     await client.query("ROLLBACK").catch(() => {});
 
     await pool.query(
-      `UPDATE payments
-       SET delivery_status = 'failed',
-           datamart_response = $1
-       WHERE reference = $2
-       AND delivery_status = 'processing'`,
-      [
-        JSON.stringify({ error: error.message }),
-        reference
-      ]
-    ).catch(console.error);
+  `UPDATE payments
+   SET delivery_status = 'failed',
+       delivery_note = $1,
+       datamart_response = $2
+   WHERE reference = $3
+   AND delivery_status = 'processing'`,
+  [
+    "Delivery has not completed. XPRES is checking the order.",
+    JSON.stringify({ error: error.message }),
+    reference
+  ]
+).catch(console.error);
 
     console.error("XPRES DataMart delivery error:", error);
     throw error;
@@ -498,20 +514,46 @@ await pool.query(
     reference
   ]
 );
-        const delivery = await deliverPaidOrder(
-      reference,
-      transaction
-    );
-    return res.json({
-      success: true,
-      paid: true,
-      reference: transaction.reference,
-      amount: transaction.amount / 100,
-      currency: transaction.currency,
-      paid_at: transaction.paid_at,
-      metadata: transaction.metadata,
-            delivery_status: delivery.deliveryStatus,
-    });
+        try {
+  await deliverPaidOrder(reference, transaction);
+} catch (deliveryError) {
+  console.error(
+    "XPRES delivery is not complete:",
+    reference,
+    deliveryError.message
+  );
+}
+
+const savedOrder = await pool.query(
+  `SELECT
+     phone,
+     network,
+     bundle,
+     status,
+     delivery_status,
+     delivered_at,
+     delivery_note
+   FROM payments
+   WHERE reference = $1`,
+  [reference]
+);
+
+const order = savedOrder.rows[0];
+
+return res.json({
+  success: true,
+  paid: true,
+  reference: transaction.reference,
+  amount: transaction.amount / 100,
+  currency: transaction.currency,
+  paid_at: transaction.paid_at,
+  recipient: order?.phone || "",
+  network: order?.network || "",
+  bundle: order?.bundle || "",
+  delivery_status: order?.delivery_status || "pending",
+  delivered_at: order?.delivered_at || null,
+  delivery_note: order?.delivery_note || ""
+});
 
   } catch (error) {
     console.error("Payment verification error:", error);
