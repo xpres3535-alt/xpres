@@ -1333,18 +1333,34 @@ function orderCard(o){
       </div>
     ` : ""}
 
-    <button class="copy-reference"
-      onclick="copyReference('${escapeHTML(o.reference || "")}')">
-      COPY REFERENCE
+        <button class="copy-reference"
+      onclick="copyOrderDetails(this)"
+      data-order='${escapeHTML(JSON.stringify(o))}'>
+      📋 COPY ALL DETAILS
     </button>
   </div>`;
 }
 
-function copyReference(reference){
-  if(!reference) return;
-  navigator.clipboard.writeText(reference)
-    .then(() => alert("XPRES reference copied successfully."))
-    .catch(() => alert("Unable to copy. Please copy the reference manually."));
+function copyOrderDetails(button){
+  const o = JSON.parse(button.dataset.order);
+
+  const details = [
+    "📋 XPRES ORDER DETAILS",
+    "━━━━━━━━━━━━━━━━━",
+    `📱 Recipient: ${o.phone || "Not available"}`,
+    `🔖 XPRES Reference: ${o.reference || "Not available"}`,
+    `📶 Network: ${o.network || "Not available"}`,
+    `📦 Bundle: ${o.bundle || "Not available"}`,
+    `💰 Amount: GH₵${Number(o.amount || 0).toFixed(2)}`,
+    `💳 Payment: ${String(o.payment_status || "UNKNOWN").toUpperCase()}`,
+    `📊 Delivery: ${String(o.delivery_status || "UNKNOWN").toUpperCase()}`,
+    `📝 Delivery update: ${o.delivery_note || o.delivery_message || "Please wait for delivery."}`,
+    ...(o.delivered_at ? [`✅ Delivered at: ${o.delivered_at}`] : "")
+  ].join("\n");
+
+  navigator.clipboard.writeText(details)
+    .then(() => alert("XPRES order details copied successfully."))
+    .catch(() => alert("Unable to copy. Please try again."));
 }
 
 /* BULK NUMBER VALIDATION */
