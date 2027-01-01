@@ -118,6 +118,23 @@ button {
 button:disabled {
   opacity: 0.6;
 }
+  #deliveryNote {
+  background: #202724;
+  border-left: 4px solid #e8c000;
+  padding: 12px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+#deliveredAt {
+  background: #102b1c;
+  border: 1px solid #16834b;
+  padding: 13px;
+  border-radius: 10px;
+}
 
 [hidden] {
   display: none !important;
@@ -149,22 +166,44 @@ button:disabled {
 
   <section class="details" id="details" hidden>
 
-    <div class="line">
-      <span>Package</span>
-      <span id="bundle">—</span>
-    </div>
+  <div class="line">
+    <span>Package</span>
+    <span id="bundle">—</span>
+  </div>
 
-    <div class="line">
-      <span>Recipient</span>
-      <span id="recipient">—</span>
-    </div>
+  <div class="line">
+    <span>Recipient</span>
+    <span id="recipient">—</span>
+  </div>
 
-    <div class="line">
-      <span>Reference</span>
-      <span id="reference">—</span>
-    </div>
+  <div class="line">
+    <span>Payment</span>
+    <span id="paymentStatus">PAID</span>
+  </div>
 
-  </section>
+  <div class="line">
+    <span>Delivery</span>
+    <span id="deliveryStatus">PENDING</span>
+  </div>
+
+  <div class="line">
+    <span>Reference</span>
+    <span id="reference">—</span>
+  </div>
+
+  <button type="button" onclick="copyReference()">
+    COPY REFERENCE
+  </button>
+
+  <p id="deliveryNote"></p>
+
+</section>
+
+<div id="deliveredAt" hidden
+     style="color:#22c55e;font-weight:bold;margin:18px 0;">
+  ✓ DELIVERED AT:
+  <span id="deliveredTime"></span>
+</div>
 
   <div id="actions" hidden>
 
@@ -206,9 +245,7 @@ let checking = false;
 let verified = false;
 
 function showSuccess(data) {
-
   verified = true;
-
   clearTimeout(timer);
 
   document.getElementById("icon").textContent = "✓";
@@ -220,23 +257,44 @@ function showSuccess(data) {
     "ORDER RECEIVED";
 
   document.getElementById("message").textContent =
-    "Your payment was successful. Your order is being processed for delivery.";
+    "Your payment has been confirmed. Your order status is shown below.";
 
   document.getElementById("bundle").textContent =
-    (savedOrder.bundle || "Data bundle") +
-    " " +
-    (savedOrder.network || "");
+    `${data.network || savedOrder.network || ""} ${data.bundle || savedOrder.bundle || "Data bundle"}`;
 
   document.getElementById("recipient").textContent =
-    savedOrder.phone || "—";
+    data.recipient || savedOrder.phone || "Not available";
 
-  document.getElementById("reference").textContent =
-    reference;
+  document.getElementById("reference").textContent = reference;
+
+  document.getElementById("paymentStatus").textContent = "PAID";
+
+  const delivery = String(data.delivery_status || "pending").toUpperCase();
+
+  document.getElementById("deliveryStatus").textContent = delivery;
+
+  document.getElementById("deliveryNote").textContent =
+    data.delivery_note ||
+    (delivery === "DELIVERED"
+      ? "Your data bundle has been delivered."
+      : "Your order is still being processed. Please wait.");
+
+  const deliveredAt = document.getElementById("deliveredAt");
+
+  if (delivery === "DELIVERED" && data.delivered_at) {
+    deliveredAt.hidden = false;
+    document.getElementById("deliveredTime").textContent =
+      new Date(data.delivered_at).toLocaleString("en-GH", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Africa/Accra"
+      });
+  } else {
+    deliveredAt.hidden = true;
+  }
 
   document.getElementById("details").hidden = false;
-
   document.getElementById("actions").hidden = false;
-
 }
 
 async function verifyPayment() {
@@ -299,6 +357,17 @@ async function verifyPayment() {
   }
 
 }
+  function copyReference() {
+  if (!reference) return;
+
+  navigator.clipboard.writeText(reference)
+    .then(() => {
+      alert("XPRES reference copied successfully!");
+    })
+    .catch(() => {
+      alert("Unable to copy. Please copy the reference manually.");
+    });
+  }
 
 function trackOrder() {
 
