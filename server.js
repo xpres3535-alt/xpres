@@ -419,10 +419,17 @@ async function deliverPaidOrder(reference, transaction) {
     );
 
     console.log(
-      "XPRES DataMart delivery:",
-      reference,
-      deliveryStatus
-    );
+  "XPRES DataMart FULL RESPONSE:",
+  reference,
+  JSON.stringify(result)
+);
+
+console.log(
+  "XPRES DataMart supplier reference:",
+  result.data?.orderReference ||
+  result.data?.purchaseId ||
+  "Not returned"
+);
 
     return {
       alreadyProcessed: false,
