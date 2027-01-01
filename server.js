@@ -205,15 +205,47 @@ app.post("/api/payments/initialize", async (req, res) => {
   ]
 );
 
+  
+    const paymentPhone = String(req.body.paymentPhone || phone).trim();
+    const paymentNetwork = String(
+      req.body.paymentNetwork || selectedNetwork
+    ).toUpperCase();
+
+    const providerMap = {
+      MTN: "mtn",
+      TELECEL: "vod",
+      AIRTELTIGO: "atl"
+    };
+
+    const provider = providerMap[paymentNetwork];
+
+    if (!validPhone(paymentPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid payment phone number"
+      });
+    }
+
+    if (!provider) {
+      return res.status(400).json({
+        success: false,
+        message: "Unsupported Mobile Money provider"
+      });
+    }
+
     const paymentData = {
       email,
       amount: Math.round(price * 100),
       currency: "GHS",
       reference,
-      callback_url: process.env.XPRES_CALLBACK_URL || undefined,
+      mobile_money: {
+        phone: paymentPhone,
+        provider
+      },
       metadata: {
         platform: "XPRES",
         customer_phone: phone,
+        payment_phone: paymentPhone,
         network,
         bundle,
         customer_type: customerType || "direct",
@@ -222,7 +254,7 @@ app.post("/api/payments/initialize", async (req, res) => {
     };
 
     const response = await fetch(
-      "https://api.paystack.co/transaction/initialize",
+      "https://api.paystack.co/charge",
       {
         method: "POST",
         headers: {
@@ -233,21 +265,29 @@ app.post("/api/payments/initialize", async (req, res) => {
       }
     );
 
-    const result = await response.json();
+    const result = await response.json().catch(() => ({}));
 
     if (!response.ok || !result.status) {
-      return res.status(400).json({
-        success: false,
-        message: result.message || "Could not initialize payment"
-      });
+      throw new Error(
+        result.message || "Mobile Money charge failed"
+      );
     }
+
+    console.log(
+      "XPRES Mobile Money charge:",
+      reference,
+      result.data?.status,
+      provider
+    );
 
     return res.json({
       success: true,
       reference,
-      authorization_url: result.data.authorization_url,
-      access_code: result.data.access_code
+      payment_status: result.data?.status,
+      display_text: result.data?.display_text ||
+        "Please approve the payment on your phone."
     });
+  
 
   } catch (error) {
     console.error("Payment initialization error:", error);
