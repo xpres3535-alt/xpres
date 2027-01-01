@@ -501,7 +501,7 @@ async function deliverPaidOrder(reference, transaction) {
        datamart_reference = $2,
        datamart_response = $3,
        delivered_at = CASE
-         WHEN $1 = 'delivered' THEN NOW()
+         WHEN $1::text = 'delivered' THEN NOW()
          ELSE NULL
        END,
        delivery_note = $4
