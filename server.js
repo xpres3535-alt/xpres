@@ -206,95 +206,47 @@ app.post("/api/payments/initialize", async (req, res) => {
 );
 
   
-    
-    const paymentPhone = String(
-      req.body.paymentPhone || phone
-    ).trim();
+  const paymentData = {
+  email,
+  amount: Math.round(price * 100),
+  currency: "GHS",
+  reference,
+  channels: ["mobile_money"],
+  metadata: {
+    platform: "XPRES",
+    customer_phone: phone,
+    network,
+    bundle,
+    customer_type: customerType || "direct",
+    agent_id: agentId || null
+  }
+};
 
-    const paymentNetwork = String(
-      req.body.paymentNetwork || selectedNetwork
-    ).toUpperCase();
+const response = await fetch(
+  "https://api.paystack.co/transaction/initialize",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(paymentData)
+  }
+);
 
-    const providerMap = {
-      MTN: "mtn",
-      TELECEL: "vod",
-      AIRTELTIGO: "atl"
-    };
+const result = await response.json();
 
-    const provider = providerMap[paymentNetwork];
+if (!response.ok || !result.status || !result.data?.authorization_url) {
+  throw new Error(
+    result.message || "Could not open Paystack Checkout"
+  );
+}
 
-    if (!validPhone(paymentPhone)) {
-      return res.status(400).json({
-        success: false,
-        message: "Enter a valid Mobile Money number."
-      });
-    }
-
-    if (!provider) {
-      return res.status(400).json({
-        success: false,
-        message: "Unsupported Mobile Money network."
-      });
-    }
-
-    const paymentData = {
-      email,
-      amount: Math.round(price * 100),
-      currency: "GHS",
-      reference,
-      mobile_money: {
-        phone: paymentPhone,
-        provider
-      },
-      metadata: {
-        platform: "XPRES",
-        customer_phone: phone,
-        payment_phone: paymentPhone,
-        network: selectedNetwork,
-        bundle: selectedBundle,
-        customer_type: customerType || "direct",
-        agent_id: agentId || null
-      }
-    };
-
-    const response = await fetch(
-      "https://api.paystack.co/charge",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(paymentData)
-      }
-    );
-
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok || !result.status || !result.data) {
-      console.error("XPRES MoMo charge error:", result);
-
-      return res.status(400).json({
-        success: false,
-        message: result.message ||
-          "Unable to start Mobile Money payment."
-      });
-    }
-
-    console.log(
-      "XPRES Direct MoMo:",
-      reference,
-      result.data.status,
-      provider
-    );
-
-    return res.json({
-      success: true,
-      reference,
-      payment_status: result.data.status,
-      display_text: result.data.display_text ||
-        "Approve the payment request on your phone."
-    });
+return res.json({
+  success: true,
+  reference,
+  authorization_url: result.data.authorization_url
+});
 
   
 
