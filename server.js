@@ -388,7 +388,7 @@ async function syncDataMartOrder(reference) {
     `UPDATE payments
      SET delivery_status = $1,
          delivered_at = CASE
-           WHEN $1 = 'delivered'
+           WHEN $1::text = 'delivered'
            THEN COALESCE($2::timestamptz, NOW())
            ELSE NULL
          END,
