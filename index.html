@@ -431,6 +431,38 @@ input,select,textarea{
   border-radius:15px;
   font-size:10px;
 }
+  .delivery-note{
+  margin-top:12px;
+  padding:12px;
+  border-radius:10px;
+  background:var(--surface);
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+}
+
+.delivered-time{
+  margin-top:12px;
+  padding:12px;
+  border-radius:10px;
+  background:#123d25;
+  color:#65e69a;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  font-size:12px;
+}
+
+.copy-reference{
+  width:100%;
+  margin-top:12px;
+  padding:12px;
+  border:1px solid #8b55e8;
+  border-radius:9px;
+  background:var(--purple-light);
+  color:var(--text);
+  font-weight:bold;
+}
 a{color:#8b55e8}
 .contact-detail{
   display:flex;
@@ -1247,13 +1279,72 @@ $("trackResults").innerHTML=d.orders.map(orderCard).join("");
 }
 
 function orderCard(o){
-return `<div class="result">
-<div class="rowline"><b>XPRES Reference</b><span>${escapeHTML(o.reference||"—")}</span></div>
-<div class="rowline"><b>Bundle</b><span>${escapeHTML(o.network||"")} ${escapeHTML(o.bundle||"")}</span></div>
-<div class="rowline"><b>Payment</b><span>${escapeHTML(o.payment_status||"Unknown")}</span></div>
-<div class="rowline"><b>Delivery</b><span class="badge">${escapeHTML(o.delivery_status||"Unknown")}</span></div>
-<div class="rowline"><b>Delivered at</b><span>${escapeHTML(o.delivered_at||"Not delivered yet")}</span></div>
-</div>`;
+  const payment = String(o.payment_status || "UNKNOWN").toUpperCase();
+  const delivery = String(o.delivery_status || "UNKNOWN").toUpperCase();
+
+  const delivered = delivery === "DELIVERED";
+  const deliveryNote = o.delivery_note ||
+    o.delivery_message ||
+    (delivery === "PENDING"
+      ? "Your payment has been received. Your data order is waiting for delivery."
+      : delivery === "PROCESSING"
+      ? "Your data order is currently being processed."
+      : delivery === "NOT_STARTED"
+      ? "Delivery has not started yet. Your order is awaiting payment confirmation."
+      : delivery === "FAILED"
+      ? "Delivery could not be completed. Please contact XPRES support."
+      : "Please contact XPRES support for an update.");
+
+  return `<div class="result">
+    <div class="rowline">
+      <b>XPRES Reference</b>
+      <span>${escapeHTML(o.reference || "—")}</span>
+    </div>
+
+    <div class="rowline">
+      <b>Recipient</b>
+      <span>${escapeHTML(o.phone || "—")}</span>
+    </div>
+
+    <div class="rowline">
+      <b>Bundle</b>
+      <span>${escapeHTML(o.network || "")} ${escapeHTML(o.bundle || "")}</span>
+    </div>
+
+    <div class="rowline">
+      <b>Payment</b>
+      <strong>${escapeHTML(payment)}</strong>
+    </div>
+
+    <div class="rowline">
+      <b>Delivery</b>
+      <span class="badge">${escapeHTML(delivery)}</span>
+    </div>
+
+    <div class="delivery-note">
+      <b>Delivery update:</b>
+      ${escapeHTML(deliveryNote)}
+    </div>
+
+    ${delivered ? `
+      <div class="delivered-time">
+        <b>DELIVERED AT</b>
+        <span>${escapeHTML(o.delivered_at || "Time unavailable")}</span>
+      </div>
+    ` : ""}
+
+    <button class="copy-reference"
+      onclick="copyReference('${escapeHTML(o.reference || "")}')">
+      COPY REFERENCE
+    </button>
+  </div>`;
+}
+
+function copyReference(reference){
+  if(!reference) return;
+  navigator.clipboard.writeText(reference)
+    .then(() => alert("XPRES reference copied successfully."))
+    .catch(() => alert("Unable to copy. Please copy the reference manually."));
 }
 
 /* BULK NUMBER VALIDATION */
