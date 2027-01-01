@@ -14,6 +14,8 @@ const pool = new Pool({
 const DATAMART_API_URL = "https://api.datamartgh.shop/api/developer";
 
 const DATAMART_API_KEY = process.env.DATAMART_API_KEY;
+const DATAMART_PURCHASES_ENABLED =
+  String(process.env.DATAMART_PURCHASES_ENABLED || "").toLowerCase() === "true";
 async function setupDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS payments (
@@ -280,6 +282,10 @@ async function verifyPaystackTransaction(reference) {
 }
 // Submit a data purchase to DataMart
 async function purchaseDataMartOrder(order) {
+  if (!DATAMART_PURCHASES_ENABLED) {
+    throw new Error("Automatic DataMart purchases are disabled.");
+  }
+
   if (!DATAMART_API_KEY) {
     throw new Error("DataMart API key is missing");
   }
@@ -289,26 +295,26 @@ async function purchaseDataMartOrder(order) {
     {
       method: "POST",
       headers: {
-  "X-API-Key": DATAMART_API_KEY,
-  "X-API-Secret": process.env.DATAMART_API_SECRET,
-  "Content-Type": "application/json",
-  "X-Idempotency-Key": order.reference
-},
+        "X-API-Key": DATAMART_API_KEY,
+        "Content-Type": "application/json",
+        "X-Idempotency-Key": `xpres-${order.reference}`
+      },
       body: JSON.stringify({
         phoneNumber: order.phone,
         network: order.network,
-        capacity: Number(order.bundle.replace(/GB/i, "")),
-        gateway: "wallet",
-        ref: `sam-${order.reference}`
+        capacity: order.bundle.replace(/GB$/i, ""),
+        gateway: "wallet"
       })
     }
   );
 
-  const result = await response.json();
+  const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(
-      result.message || "DataMart purchase failed"
+      result.message ||
+      result.error ||
+      `DataMart purchase failed (${response.status})`
     );
   }
 
