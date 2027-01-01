@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XPRES - Payment Confirmation</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, sans-serif;
+      background: #0b1020;
+      color: white;
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      padding: 32px 24px;
+      text-align: center;
+      background: #171f32;
+      border: 1px solid #303c52;
+      border-radius: 18px;
+    }
+    .mark {
+      font-size: 52px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 25px; }
+    p { color: #c3ccda; line-height: 1.6; }
+    .status {
+      margin: 22px 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: #263248;
+      color: #facc15;
+    }
+    .reference {
+      overflow-wrap: anywhere;
+      font-size: 13px;
+      color: #aab6c8;
+    }
+    a {
+      display: block;
+      margin-top: 24px;
+      padding: 14px;
+      border-radius: 9px;
+      background: #16a34a;
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark" id="mark">⏳</div>
+    <h1 id="heading">Checking your payment</h1>
+    <p id="message">Please wait while XPRES verifies your payment.</p>
+    <div class="status" id="status">VERIFYING PAYMENT...</div>
+    <p class="reference" id="reference"></p>
+    <a href="index.html">Return to XPRES</a>
+  </main>
+
+  <script>
+    const API = "https://YOUR-RENDER-SERVICE.onrender.com";
+    const params = new URLSearchParams(location.search);
+    const reference = params.get("reference");
+
+    const heading = document.getElementById("heading");
+    const message = document.getElementById("message");
+    const statusBox = document.getElementById("status");
+    const mark = document.getElementById("mark");
+
+    document.getElementById("reference").textContent =
+      reference ? "Reference: " + reference : "Payment reference missing.";
+
+    async function verifyPayment() {
+      if (!reference) {
+        showError("No payment reference was provided.");
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          API + "/api/payments/verify/" + encodeURIComponent(reference)
+        );
+
+        const data = await response.json();
+
+        if (data.success && data.paid) {
+          mark.textContent = "✓";
+          heading.textContent = "Payment confirmed!";
+          statusBox.textContent = "PAYMENT SUCCESSFUL";
+
+          if (data.delivery_status === "delivered") {
+            message.textContent =
+              "Your payment is confirmed and your data order has been delivered.";
+          } else {
+            message.textContent =
+              "Your payment is confirmed. Your data order is being processed. Please check your order status shortly.";
+            statusBox.textContent = "PAYMENT SUCCESSFUL · ORDER PROCESSING";
+          }
+          return;
+        }
+
+        if (data.status === "failed") {
+          showError("Payment was not successful. Please contact XPRES support.");
+          return;
+        }
+
+        statusBox.textContent = "WAITING FOR PAYMENT...";
+        message.textContent =
+          "Approve the Mobile Money request on your phone. This page will check again automatically.";
+
+        setTimeout(verifyPayment, 4000);
+
+      } catch (error) {
+        statusBox.textContent = "CHECKING AGAIN...";
+        message.textContent =
+          "We could not reach the payment server. Please keep this page open.";
+        setTimeout(verifyPayment, 5000);
+      }
+    }
+
+    function showError(text) {
+      mark.textContent = "!";
+      heading.textContent = "Payment not confirmed";
+      statusBox.textContent = "PLEASE CHECK YOUR PAYMENT";
+      message.textContent = text;
+    }
+
+    verifyPayment();
+  </script>
+</body>
+</html>
