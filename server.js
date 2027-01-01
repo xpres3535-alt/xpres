@@ -205,12 +205,12 @@ app.post("/api/payments/initialize", async (req, res) => {
   ]
 );
 
-  
   const paymentData = {
   email,
   amount: Math.round(price * 100),
   currency: "GHS",
   reference,
+  callback_url: req.body.callback_url,
   channels: ["mobile_money"],
   metadata: {
     platform: "XPRES",
@@ -237,9 +237,7 @@ const response = await fetch(
 const result = await response.json();
 
 if (!response.ok || !result.status || !result.data?.authorization_url) {
-  throw new Error(
-    result.message || "Could not open Paystack Checkout"
-  );
+  throw new Error(result.message || "Could not initialize Paystack Checkout");
 }
 
 return res.json({
@@ -247,6 +245,7 @@ return res.json({
   reference,
   authorization_url: result.data.authorization_url
 });
+  
 
   
 
