@@ -523,6 +523,91 @@ await pool.query(
   }
 });
 
+
+// ============================================
+// XPRES CUSTOMER ORDER TRACKING
+// ============================================
+
+async function findCustomerOrders(phone) {
+  const result = await pool.query(
+    `SELECT
+       reference,
+       phone,
+       network,
+       bundle,
+       amount,
+       status AS payment_status,
+       delivery_status,
+       created_at,
+       paid_at
+     FROM payments
+     WHERE phone = $1
+     ORDER BY created_at DESC
+     LIMIT 100`,
+    [phone]
+  );
+
+  return result.rows;
+}
+
+// TRACK CUSTOMER ORDERS
+app.get("/api/orders/track", async (req, res) => {
+  try {
+    const phone = String(req.query.phone || "").trim();
+
+    if (!validPhone(phone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid Ghana phone number"
+      });
+    }
+
+    const orders = await findCustomerOrders(phone);
+
+    return res.json({
+      success: true,
+      orders
+    });
+
+  } catch (error) {
+    console.error("XPRES tracking error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not retrieve your orders"
+    });
+  }
+});
+
+// CUSTOMER PURCHASE HISTORY
+app.get("/api/orders/history", async (req, res) => {
+  try {
+    const phone = String(req.query.phone || "").trim();
+
+    if (!validPhone(phone)) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid Ghana phone number"
+      });
+    }
+
+    const orders = await findCustomerOrders(phone);
+
+    return res.json({
+      success: true,
+      orders
+    });
+
+  } catch (error) {
+    console.error("XPRES history error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not load purchase history"
+    });
+  }
+});
+
 // Paystack webhook: preserve the original request body
 app.post(
   "/api/paystack/webhook",
