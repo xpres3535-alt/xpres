@@ -694,7 +694,8 @@ async function findCustomerOrders(phone) {
        status AS payment_status,
        delivery_status,
        created_at,
-       paid_at
+paid_at,
+delivered_at
      FROM payments
      WHERE phone = $1
      ORDER BY created_at DESC
