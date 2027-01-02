@@ -942,58 +942,59 @@ if(e.target===$("purchaseModal"))closePurchase();
 });
 
 async function verifyPurchaseNumber(){
-if(!chosen)return;
+  if(!chosen)return;
 
-const input=$("purchasePhone");
-const phone=normalizeGhanaPhone(input.value);
-input.value=phone;
+  const phone=normalizeGhanaPhone($("purchasePhone").value);
+  $("purchasePhone").value=phone;
 
-if(!validPhone(phone)){
-numberVerified=false;
-$("payButton").disabled=true;
-message("purchaseMessage","Enter a valid Ghanaian phone number.","error");
-return;
-}
+  if(!validPhone(phone)){
+    numberVerified=false;
+    chosen.phone=null;
+    message("purchaseMessage","Enter a valid Ghanaian phone number.","error");
+    return;
+  }
 
-const verifyButton=$("verifyPurchaseButton");
-verifyButton.disabled=true;
-verifyButton.textContent="...";
-$("payButton").disabled=true;
-numberVerified=false;
+  const verifyButton=$("verifyPurchaseButton");
+  verifyButton.disabled=true;
+  verifyButton.textContent="CHECKING...";
 
-try{
-const r=await fetch(API+"/api/datamart/verify-number",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-phoneNumber:phone,
-network:chosen.network==="MTN"?"YELLO":chosen.network==="Telecel"?"TELECEL":"AT_PREMIUM"
-})
-});
-const d=await r.json();
-if(!r.ok||d.success===false)throw Error(d.message||"Verification failed");
+  try{
+    const r=await fetch(API+"/api/datamart/verify-number",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        phoneNumber:phone,
+        network:chosen.network==="MTN"?"YELLO":
+          chosen.network==="Telecel"?"TELECEL":"AT_PREMIUM"
+      })
+    });
 
-numberVerified=true;
-chosen.phone=phone;
-$("payButton").disabled=false;
-message("purchaseMessage","✓ Number verified successfully.","success");
+    const d=await r.json();
 
-}catch(e){
-numberVerified=false;
-chosen.phone=null;
-$("payButton").disabled=true;
-message("purchaseMessage",e.message,"error");
-}finally{
-verifyButton.disabled=false;
-verifyButton.textContent="VERIFY";
-}
+    if(!r.ok||d.success===false)
+      throw Error(d.message||"Number verification unavailable.");
+
+    numberVerified=true;
+    message("purchaseMessage","Number verified successfully.","success");
+
+  }catch(e){
+    numberVerified=false;
+    message("purchaseMessage",
+      "Verification unavailable. You can still continue with a valid number.",
+      "info");
+  }finally{
+    verifyButton.disabled=false;
+    verifyButton.textContent="VERIFY";
+  }
 }
 
 $("purchasePhone").addEventListener("input",()=>{
-numberVerified=false;
-if(chosen)chosen.phone=null;
-$("payButton").disabled=true;
-clearMessage("purchaseMessage");
+  numberVerified=false;
+  if(chosen)chosen.phone=null;
+
+  const phone=normalizeGhanaPhone($("purchasePhone").value);
+  $("payButton").disabled=!validPhone(phone);
+  clearMessage("purchaseMessage");
 });
 
 
@@ -1329,7 +1330,7 @@ function orderCard(o){
     ${delivered ? `
       <div class="delivered-time">
         <b>DELIVERED AT</b>
-        <span>${escapeHTML(o.delivered_at || "Time unavailable")}</span>
+        <span>${o.delivered_at ? new Date(o.delivered_at).toLocaleString("en-GB",{timeZone:"Africa/Accra",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:true}) : "Delivery timestamp not yet provided"}</span>
       </div>
     ` : ""}
 
